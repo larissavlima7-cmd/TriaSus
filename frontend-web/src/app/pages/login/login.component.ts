@@ -70,7 +70,7 @@ export class LoginComponent {
         this.error = err.status === 401
           ? 'E-mail ou senha incorretos. Confira seus dados e tente novamente.'
           : err.status === 0
-            ? 'Não foi possível conectar ao servidor. Verifique se o backend está rodando em localhost:8080.'
+            ? 'Não foi possível conectar ao servidor. Verifique se o backend está rodando em localhost:8081.'
             : 'Não foi possível realizar o acesso. Tente novamente ou contate o suporte.';
       }
     });
