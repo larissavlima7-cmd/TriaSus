@@ -27,17 +27,20 @@ import { ApiService } from '../../core/services/api.service';
         <div class="step-actions"><span></span><button class="btn btn-primary" (click)="next()" [disabled]="!patient.nome.trim() || !patient.documento.trim() || !patient.nascimento || !patient.telefone.trim() || !patient.contatoValidado">Continuar →</button></div>
       } @else if (step === 2) {
         <div class="panel-heading"><div><h2>Dados da solicitação</h2><p>Registre a especialidade e a queixa relatada pelo cidadão.</p></div></div>
-        <label>Especialidade<select [(ngModel)]="request.especialidade"><option value="">Selecione a especialidade</option><option>Ortopedia</option><option>Gastroenterologia</option><option>Dermatologia</option><option>Urologia</option><option>Neurologia</option><option>Endocrinologia</option><option>Cardiologia</option><option>Oftalmologia</option><option>Outra</option></select></label>
+        <label>Especialidade<select [(ngModel)]="request.especialidadeId"><option [ngValue]="null">Selecione a especialidade</option><option [ngValue]="1">Ortopedia</option><option [ngValue]="2">Gastroenterologia</option></select></label>
         <label>Queixa principal<textarea [(ngModel)]="request.queixa" rows="4" placeholder="Descreva, com as palavras do cidadão, o motivo do encaminhamento."></textarea></label>
         <label>Tempo de evolução dos sintomas<input [(ngModel)]="request.tempo" placeholder="Ex.: há aproximadamente 2 meses"></label>
         <div class="alert alert-info">Este formulário organiza informações relatadas. Não realiza diagnóstico nem classificação de risco.</div>
-        <div class="step-actions"><button class="btn btn-outline" (click)="step = 1">← Voltar</button><button class="btn btn-primary" (click)="next()" [disabled]="!request.especialidade || request.queixa.trim().length < 5">Continuar →</button></div>
+        <div class="step-actions"><button class="btn btn-outline" (click)="step = 1">← Voltar</button><button class="btn btn-primary" (click)="next()" [disabled]="!request.especialidadeId || request.queixa.trim().length < 5">Continuar →</button></div>
       } @else {
         <div class="panel-heading"><div><h2>Documentos do encaminhamento</h2><p>Anexe os documentos indicados no protocolo da especialidade.</p></div></div>
         <div class="upload-box"><div class="upload-symbol">⇧</div><b>Adicionar documentos</b><p>Selecione arquivos JPG, PNG ou PDF de até 5 MB cada.</p><input type="file" multiple accept=".jpg,.jpeg,.png,.pdf" (change)="onFiles($event)"></div>
-        @for (file of selectedFiles; track file.name) { <div class="file-row"><span>▤</span><b>{{ file.name }}</b><small>{{ (file.size / 1024 / 1024).toFixed(2) }} MB</small></div> }
-        <div class="alert alert-info">A lista de documentos obrigatórios deve ser fornecida pelo protocolo configurado no backend. Confirme os itens exigidos antes de concluir.</div>
-        <div class="step-actions"><button class="btn btn-outline" (click)="step = 2">← Voltar</button><button class="btn btn-primary" (click)="submit()" [disabled]="saving || !selectedFiles.length">{{ saving ? 'Enviando...' : 'Concluir cadastro' }}</button></div>
+        @for (entry of selectedFiles; track entry.file.name) {
+          <div class="file-row"><span>&#9635;</span><b>{{ entry.file.name }}</b><small>{{ (entry.file.size / 1024 / 1024).toFixed(2) }} MB</small></div>
+          <label>Item do protocolo<select [ngModel]="entry.itemChecklistId" (ngModelChange)="entry.itemChecklistId = $event"><option [ngValue]="null">Selecione o documento</option>@for (item of checklist; track item.id) { <option [ngValue]="item.id">{{ item.nomeDocumento }}{{ item.obrigatorio ? ' (obrigatório)' : ' (opcional)' }}</option> }</select></label>
+        }
+        <div class="alert alert-info">Associe cada arquivo ao documento correspondente. Todos os itens obrigatórios do protocolo precisam estar anexados.</div>
+        <div class="step-actions"><button class="btn btn-outline" (click)="step = 2">← Voltar</button><button class="btn btn-primary" (click)="submit()" [disabled]="saving || !canSubmit">{{ saving ? 'Enviando...' : 'Concluir cadastro' }}</button></div>
       }
     </section>
   `
@@ -47,34 +50,67 @@ export class AssistedComponent {
   step = 1; searching = false; saving = false; error = ''; notice = ''; foundMessage = '';
   searchTerm = '';
   patient = { nome: '', documento: '', nascimento: '', telefone: '', contatoValidado: false };
-  request = { especialidade: '', queixa: '', tempo: '' };
-  selectedFiles: File[] = [];
+  request: { especialidadeId: number | null; queixa: string; tempo: string } = { especialidadeId: null, queixa: '', tempo: '' };
+  checklist: Array<{ id: number; nomeDocumento: string; descricaoOrientacao: string; obrigatorio: boolean }> = [];
+  selectedFiles: Array<{ file: File; itemChecklistId: number | null }> = [];
+
+  get canSubmit(): boolean {
+    const selectedIds = new Set(this.selectedFiles.map(entry => entry.itemChecklistId).filter((id): id is number => id !== null));
+    const requiredSelected = this.checklist.filter(item => item.obrigatorio).every(item => selectedIds.has(item.id));
+    return this.selectedFiles.length > 0 && this.selectedFiles.every(entry => entry.itemChecklistId !== null) && selectedIds.size === this.selectedFiles.length && requiredSelected;
+  }
 
   search(): void {
     if (!this.searchTerm.trim()) return;
     this.searching = true; this.foundMessage = '';
     this.api.buscarPaciente(this.searchTerm).subscribe({
-      next: results => { this.searching = false; this.foundMessage = results.length ? 'Cadastro localizado. Confira os dados antes de continuar.' : 'Nenhum cadastro encontrado. Preencha os dados para novo cadastro.'; },
+      next: results => {
+        this.searching = false;
+        const paciente = results[0];
+        if (paciente) {
+          this.patient = { nome: paciente.nome, documento: paciente.cpf || paciente.cartaoSus || '', nascimento: paciente.dataNascimento, telefone: paciente.telefone ?? '', contatoValidado: paciente.contatoValidado };
+          this.foundMessage = 'Cadastro localizado. Confira os dados antes de continuar.';
+        } else this.foundMessage = 'Nenhum cadastro encontrado. Preencha os dados para novo paciente.';
+      },
       error: () => { this.searching = false; this.foundMessage = 'A busca não está disponível no backend. Você pode preencher os dados manualmente.'; }
     });
   }
-  next(): void { this.error = ''; this.step = Math.min(3, this.step + 1); }
+
+  next(): void {
+    this.error = '';
+    if (this.step === 2 && this.request.especialidadeId) {
+      this.api.checklist(this.request.especialidadeId).subscribe({
+        next: items => { this.checklist = items; this.step = 3; },
+        error: () => { this.error = 'Não foi possível carregar o checklist desta especialidade.'; }
+      });
+      return;
+    }
+    this.step = Math.min(3, this.step + 1);
+  }
+
   onFiles(event: Event): void {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
-    const invalid = files.find(f => f.size > 5 * 1024 * 1024 || !['image/jpeg','image/png','application/pdf'].includes(f.type));
+    const invalid = files.find(file => file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'application/pdf'].includes(file.type));
     if (invalid) { this.error = 'Arquivo inválido. Use JPG, PNG ou PDF com até 5 MB.'; return; }
-    this.error = ''; this.selectedFiles = [...this.selectedFiles, ...files];
+    this.error = '';
+    this.selectedFiles = [...this.selectedFiles, ...files.map(file => ({ file, itemChecklistId: null }))];
   }
+
   submit(): void {
+    if (!this.canSubmit) { this.error = 'Associe cada arquivo a um item do checklist e anexe todos os documentos obrigatórios.'; return; }
     const body = new FormData();
     body.append('paciente', new Blob([JSON.stringify(this.patient)], { type: 'application/json' }));
     body.append('solicitacao', new Blob([JSON.stringify(this.request)], { type: 'application/json' }));
-    this.selectedFiles.forEach(file => body.append('documentos', file));
+    this.selectedFiles.forEach(entry => { body.append('documentos', entry.file); body.append('itemChecklistIds', String(entry.itemChecklistId)); });
     this.saving = true; this.error = '';
     this.api.criarPreTriagem(body).subscribe({
-      next: () => { this.saving = false; this.notice = 'Pré-triagem enviada para conferência da UBS.'; this.step = 1; this.patient = { nome: '', documento: '', nascimento: '', telefone: '', contatoValidado: false }; this.request = { especialidade: '', queixa: '', tempo: '' }; this.selectedFiles = []; },
-      error: () => { this.saving = false; this.error = 'Não foi possível concluir. Verifique o endpoint POST /api/ubs/pre-triagem-assistida e o formato esperado pelo backend.'; }
+      next: () => {
+        this.saving = false; this.notice = 'Pré-triagem enviada para conferência da UBS.'; this.step = 1;
+        this.patient = { nome: '', documento: '', nascimento: '', telefone: '', contatoValidado: false };
+        this.request = { especialidadeId: null, queixa: '', tempo: '' }; this.checklist = []; this.selectedFiles = [];
+      },
+      error: err => { this.saving = false; this.error = err.error?.mensagem ?? 'Não foi possível concluir a pré-triagem assistida.'; }
     });
   }
 }

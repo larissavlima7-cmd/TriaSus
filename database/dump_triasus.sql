@@ -215,9 +215,9 @@ INSERT INTO checklist_protocolo (especialidade_id, nome_documento, descricao_ori
 SELECT e.id, c.nome, c.descricao, c.obrigatorio
 FROM especialidade e
 JOIN (VALUES
-  ('Ortopedia', 'Pedido médico / Encaminhamento', 'Foto legível, sem cortes nas bordas', TRUE),
+  ('Ortopedia', 'Pedido medico / Encaminhamento', 'Foto legível, sem cortes nas bordas', TRUE),
   ('Ortopedia', 'Documento pessoal com foto',     'RG ou CNH',                          TRUE),
-  ('Ortopedia', 'Exame prévio (Raio-X ou laudo)', 'PDF ou foto do laudo',               TRUE),
+  ('Ortopedia', 'Exame previo (Raio-X ou laudo)', 'PDF ou foto do laudo',               TRUE),
   ('Ortopedia', 'Cartão SUS',                     'Frente do cartão, se tiver',         FALSE),
   ('Gastroenterologia', 'Pedido médico / Encaminhamento', 'Foto legível, sem cortes nas bordas', TRUE),
   ('Gastroenterologia', 'Documento pessoal com foto',     'RG ou CNH',                          TRUE),

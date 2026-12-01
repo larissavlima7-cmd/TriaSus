@@ -298,10 +298,22 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF1E293B),
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar',
-          onPressed: () => context.pop(),
+        automaticallyImplyLeading: false,
+        leadingWidth: 56,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5E9),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              tooltip: 'Voltar',
+              color: const Color(0xFF007A48),
+              onPressed: () => context.pop(),
+            ),
+          ),
         ),
         title: Row(
           children: [

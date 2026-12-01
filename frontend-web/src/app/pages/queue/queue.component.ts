@@ -12,9 +12,9 @@ import { Solicitacao } from '../../core/models';
     <section class="panel filters-panel">
       <div class="filter-heading"><b>Filtros</b><button class="text-button" (click)="limpar()">Limpar filtros</button></div>
       <div class="filters-grid">
-        <label>Especialidade<select [(ngModel)]="especialidade"><option value="">Todas</option><option>Ortopedia</option><option>Dermatologia</option><option>Urologia</option><option>Gastroenterologia</option><option>Neurologia</option></select></label>
-        <label>Status documental<select [(ngModel)]="status"><option value="">Todos</option><option value="EM_CONFERENCIA">Em conferência</option><option value="PENDENCIA_DOCUMENTAL">Pendência documental</option><option value="APTO_REGULACAO">Apto para regulação</option></select></label>
-        <label>Prioridade oficial<select [(ngModel)]="prioridade"><option value="">Todas</option><option>Baixa</option><option>Moderada</option><option>Alta</option><option>Urgente</option></select></label>
+        <label>Especialidade<select [(ngModel)]="especialidade"><option value="">Todas</option><option value="1">Ortopedia</option><option value="2">Gastroenterologia</option></select></label>
+        <label>Status documental<select [(ngModel)]="status"><option value="">Todos</option><option value="EM_CONFERENCIA_UBS">Em conferência</option><option value="PENDENCIA_DOCUMENTAL">Pendência documental</option><option value="APTO_REGULACAO">Apto para regulação</option></select></label>
+        <label>Prioridade oficial<select [(ngModel)]="prioridade"><option value="">Todas</option><option value="BAIXA">Baixa</option><option value="MEDIA">Média</option><option value="ALTA">Alta</option><option value="URGENTE">Urgente</option></select></label>
         <button class="btn btn-primary filter-button" (click)="load()">Aplicar filtros</button>
       </div>
     </section>
@@ -43,8 +43,8 @@ export class QueueComponent implements OnInit {
   load(): void {
     this.loading = true; this.error = ''; this.message = '';
     this.api.listarSolicitacoes({ especialidade: this.especialidade, status: this.status, prioridade: this.prioridade, page: this.page, size: this.size }).subscribe({
-      next: result => { this.rows = Array.isArray(result) ? result : result.content ?? []; this.loading = false; },
-      error: () => { this.error = 'Não foi possível consultar a fila. Verifique se GET /api/ubs/solicitacoes está disponível no backend.'; this.loading = false; }
+      next: result => { this.rows = result.content; this.loading = false; },
+      error: () => { this.error = 'Não foi possível consultar a fila. Verifique a conexão com o backend e suas permissões.'; this.loading = false; }
     });
   }
   limpar(): void { this.especialidade = ''; this.status = ''; this.prioridade = ''; this.page = 0; this.load(); }
@@ -54,7 +54,7 @@ export class QueueComponent implements OnInit {
     return s.includes('pend') ? 'status-pending' : s.includes('apto') ? 'status-done' : 'status-review';
   }
   statusLabel(value: string): string {
-    return ({ EM_CONFERENCIA: 'Em conferência', PENDENCIA_DOCUMENTAL: 'Pendência documental', APTO_REGULACAO: 'Apto para regulação' } as Record<string,string>)[value] ?? value.replaceAll('_',' ');
+    return ({ EM_CONFERENCIA_UBS: 'Em conferência', PENDENCIA_DOCUMENTAL: 'Pendência documental', APTO_REGULACAO: 'Apto para regulação' } as Record<string,string>)[value] ?? value.replaceAll('_',' ');
   }
   exportar(): void {
     this.exporting = true; this.api.exportar().subscribe({

@@ -439,17 +439,18 @@ class _PreTriagemScreenState extends State<PreTriagemScreen> {
               const SizedBox(height: 12),
 
               // Botão Voltar (secundário)
-              if (_currentStep > 1)
-                OutlinedButton(
-                  onPressed: _isSubmitting ? null : _voltarPasso,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+              OutlinedButton(
+                onPressed: _isSubmitting ? null : _voltarPasso,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Text('Voltar ao passo anterior'),
                 ),
+                child: Text(
+                  _currentStep == 1 ? 'Voltar ao início' : 'Voltar ao passo anterior',
+                ),
+              ),
             ],
           ),
         ),

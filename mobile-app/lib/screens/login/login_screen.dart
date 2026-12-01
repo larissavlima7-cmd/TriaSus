@@ -462,8 +462,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                 const SizedBox(height: 16),
 
                                 // Campo de Senha (Opcional para o cidadão no RF01)
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
                                   children: [
                                     const Text(
                                       'Senha de Acesso (opcional)',

@@ -46,5 +46,5 @@ export interface Solicitacao {
   data?: string;
   telefone?: string;
   queixa?: string;
-  documentos?: Array<{ id: number | string; nome: string; status?: string }>;
+  documentos?: Array<{ id: number | string; itemChecklistId: number | string; nome: string; status?: string }>;
 }

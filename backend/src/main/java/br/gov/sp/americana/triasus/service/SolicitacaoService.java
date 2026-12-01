@@ -63,7 +63,8 @@ public class SolicitacaoService {
         if (autenticado.getPapeis().contains("CIDADAO")) {
             paciente = pacienteRepository.findByUsuarioId(autenticado.getUsuarioId())
                     .orElseThrow(() -> new RecursoNaoEncontradoException("Cadastro de paciente não localizado para o cidadão logado."));
-        } else if (autenticado.getPapeis().contains("RECEPCAO_ACS")) {
+        } else if (autenticado.getPapeis().contains("RECEPCAO_ACS")
+                || autenticado.getPapeis().contains("PROFISSIONAL_SAUDE")) {
             if (dto.pacienteId() == null) {
                 throw new RegraNegocioException("É necessário informar o paciente para cadastro assistido pela recepção/ACS.");
             }

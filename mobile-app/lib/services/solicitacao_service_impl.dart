@@ -10,7 +10,7 @@ class RealSolicitacaoService implements ISolicitacaoService {
   @override
   Future<List<SolicitacaoModel>> getMinhasSolicitacoes() async {
     try {
-      final response = await _dio.get('/solicitacoes/minhas');
+      final response = await _dio.get('/solicitacoes');
       return (response.data as List)
           .map((e) => SolicitacaoModel.fromJson(e))
           .toList();
