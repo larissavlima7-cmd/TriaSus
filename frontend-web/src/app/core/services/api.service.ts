@@ -78,30 +78,61 @@ export class ApiService {
   solicitacao(id: string): Observable<Solicitacao> {
     return this.http.get<{
       id: number | string;
+      protocolo?: string;
       pacienteNome: string;
       pacienteCpf: string | null;
+      pacienteCartaoSus?: string | null;
       especialidadeNome: string;
+      unidadeNome?: string | null;
+      criadaPorUsuarioNome?: string | null;
+      profissionalConferenciaNome?: string | null;
       status: string;
       prioridadeOficial: string;
       dataSolicitacao: string;
       queixaRelatada: string | null;
-      anexos: Array<{ id: number | string; itemChecklistId: number | string; nomeDocumento: string; statusValidacao: string }>;
+      tempoEvolucao?: string | null;
+      observacaoProfissional?: string | null;
+      anexos: Array<{
+        id: number | string;
+        itemChecklistId: number | string;
+        nomeDocumento: string;
+        nomeArquivoOriginal?: string;
+        tipoMime?: string;
+        tamanhoBytes?: number;
+        statusValidacao: string;
+        motivoRejeicao?: string | null;
+        enviadoEm?: string;
+      }>;
+      linhaDoTempo?: Array<{ status: string; descricao: string; dataHora: string }>;
     }>(`${this.base}/solicitacoes/${id}`).pipe(
       map(item => ({
         id: item.id,
+        protocolo: item.protocolo,
         paciente: item.pacienteNome,
         cpf: item.pacienteCpf ?? undefined,
+        cartaoSus: item.pacienteCartaoSus ?? undefined,
         especialidade: item.especialidadeNome,
+        unidade: item.unidadeNome ?? undefined,
+        criadaPor: item.criadaPorUsuarioNome ?? undefined,
+        profissionalConferencia: item.profissionalConferenciaNome ?? undefined,
         status: item.status,
         prioridade: item.prioridadeOficial === 'NAO_DEFINIDA' ? undefined : item.prioridadeOficial,
         data: item.dataSolicitacao,
         queixa: item.queixaRelatada ?? undefined,
+        tempoEvolucao: item.tempoEvolucao ?? undefined,
+        observacaoProfissional: item.observacaoProfissional ?? undefined,
         documentos: (item.anexos ?? []).map(doc => ({
           id: doc.id,
           itemChecklistId: doc.itemChecklistId,
           nome: doc.nomeDocumento,
+          arquivo: doc.nomeArquivoOriginal,
+          tipoMime: doc.tipoMime,
+          tamanhoBytes: doc.tamanhoBytes,
           status: doc.statusValidacao,
+          motivoRejeicao: doc.motivoRejeicao ?? undefined,
+          enviadoEm: doc.enviadoEm,
         })),
+        linhaDoTempo: item.linhaDoTempo ?? [],
       })),
     );
   }

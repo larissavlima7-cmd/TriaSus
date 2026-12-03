@@ -18,8 +18,8 @@ import { Solicitacao } from '../../core/models';
           <section class="panel">
             <div class="panel-heading"><div><h2>Dados do paciente</h2><p>Informações vinculadas ao encaminhamento</p></div></div>
             <div class="patient-summary"><div class="patient-avatar">{{ item.paciente.charAt(0) }}</div><div><h3>{{ item.paciente }}</h3><span>{{ item.cpf || 'CPF não informado' }}</span></div></div>
-            <div class="detail-grid"><div><small>Especialidade</small><b>{{ item.especialidade }}</b></div><div><small>Telefone / WhatsApp</small><b>{{ item.telefone || 'Não informado' }}</b></div><div><small>Data da solicitação</small><b>{{ item.data || '—' }}</b></div><div><small>Status atual</small><b>{{ item.status }}</b></div></div>
-            <div class="complaint"><small>Queixa relatada</small><p>{{ item.queixa || 'Não informada pela API.' }}</p></div>
+            <div class="detail-grid"><div><small>Especialidade</small><b>{{ item.especialidade }}</b></div><div><small>Protocolo</small><b>{{ item.protocolo || '—' }}</b></div><div><small>Cartão SUS (CNS)</small><b>{{ item.cartaoSus || 'Não informado' }}</b></div><div><small>Data da solicitação</small><b>{{ item.data || '—' }}</b></div><div><small>Status atual</small><b>{{ item.status }}</b></div><div><small>Registrado por</small><b>{{ item.criadaPor || '—' }}</b></div></div>
+            <div class="complaint"><small>Queixa relatada</small><p>{{ item.queixa || 'Não informada pela API.' }}</p>@if (item.tempoEvolucao) { <small>Tempo de evolução: {{ item.tempoEvolucao }}</small> }</div>
           </section>
           <section class="panel">
             <div class="panel-heading"><div><h2>Sinais vitais do acolhimento</h2><p>Preenchimento pela equipe durante aferição presencial na UBS</p></div><span class="status-pill status-review">Acolhimento UBS</span></div>
@@ -30,17 +30,33 @@ import { Solicitacao } from '../../core/models';
               <label>Temperatura (°C)<input [(ngModel)]="vitals.temperatura" placeholder="Ex.: 36.5"></label>
               <label>Glicemia capilar (mg/dL)<input [(ngModel)]="vitals.glicemia" type="number" placeholder="Ex.: 98"></label>
               <label>Saturação (%)<input [(ngModel)]="vitals.saturacao" type="number" placeholder="Ex.: 98"></label>
-            </div>
+              <section class="panel">
+            <div class="panel-heading"><div><h2>Linha do tempo</h2><p>Histórico de movimentações da solicitação</p></div></div>
+            @if ((item.linhaDoTempo ?? []).length) {
+              @for (ev of item.linhaDoTempo ?? []; track $index) {
+                <div class="document-row"><span class="document-icon">●</span><div class="document-info"><b>{{ ev.status }}</b><small>{{ ev.descricao }} · {{ ev.dataHora }}</small></div></div>
+              }
+            } @else { <div class="empty-state">Nenhum evento registrado na linha do tempo.</div> }
+          </section>
+        </div>
             <div style="margin-top:12px;display:flex;justify-content:flex-end;"><button class="btn btn-outline" (click)="salvarSinaisVitais()" [disabled]="saving">Salvar sinais vitais</button></div>
           </section>
           <section class="panel">
             <div class="panel-heading"><div><h2>Checklist de documentos</h2><p>Visualize os anexos recebidos e confira a legibilidade.</p></div></div>
             @if ((item.documentos ?? []).length) {
               @for (doc of item.documentos ?? []; track doc.id) {
-                <div class="document-row"><span class="document-icon">▤</span><div class="document-info"><b>{{ doc.nome }}</b><small>{{ doc.status || 'Aguardando conferência' }}</small></div><div style="display:flex;gap:8px;"><button class="btn btn-small btn-outline" (click)="preview(doc.id)">Visualizar</button>@if (doc.status !== 'VALIDO') { <button class="btn btn-small btn-primary" (click)="validarDoc(doc.id)" [disabled]="saving">Validar</button> }</div></div>
+                <div class="document-row"><span class="document-icon">▤</span><div class="document-info"><b>{{ doc.nome }}</b><small>{{ doc.status || 'Aguardando conferência' }}@if (doc.arquivo) { · {{ doc.arquivo }} }@if (doc.tamanhoBytes) { · {{ (doc.tamanhoBytes / 1024).toFixed(0) }} KB }</small>@if (doc.motivoRejeicao) { <small style="color:#b91c1c;display:block;">Motivo: {{ doc.motivoRejeicao }}</small> }</div><div style="display:flex;gap:8px;"><button class="btn btn-small btn-outline" (click)="preview(doc.id)">Visualizar</button>@if (doc.status !== 'VALIDO') { <button class="btn btn-small btn-primary" (click)="validarDoc(doc.id)" [disabled]="saving">Validar</button> }</div></div>
               }
             } @else { <div class="empty-state">A API não retornou documentos para esta solicitação.</div> }
             @if (previewUrl) { <div class="preview-box"><div class="preview-head"><b>Pré-visualização do documento</b><button class="text-button" (click)="closePreview()">Fechar</button></div><iframe [src]="safePreviewUrl" title="Pré-visualização do documento"></iframe></div> }
+          </section>
+          <section class="panel">
+            <div class="panel-heading"><div><h2>Linha do tempo</h2><p>Histórico de movimentações da solicitação</p></div></div>
+            @if ((item.linhaDoTempo ?? []).length) {
+              @for (ev of item.linhaDoTempo ?? []; track $index) {
+                <div class="document-row"><span class="document-icon">●</span><div class="document-info"><b>{{ ev.status }}</b><small>{{ ev.descricao }} · {{ ev.dataHora }}</small></div></div>
+              }
+            } @else { <div class="empty-state">Nenhum evento registrado na linha do tempo.</div> }
           </section>
         </div>
         <aside class="review-side">

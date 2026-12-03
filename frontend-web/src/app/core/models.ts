@@ -38,13 +38,31 @@ export interface DashboardData {
 
 export interface Solicitacao {
   id: number | string;
+  protocolo?: string;
   paciente: string;
   cpf?: string;
+  cartaoSus?: string;
   especialidade: string;
+  unidade?: string;
+  criadaPor?: string;
+  profissionalConferencia?: string;
   status: string;
   prioridade?: string;
   data?: string;
   telefone?: string;
   queixa?: string;
-  documentos?: Array<{ id: number | string; itemChecklistId: number | string; nome: string; status?: string }>;
+  tempoEvolucao?: string;
+  observacaoProfissional?: string;
+  documentos?: Array<{
+    id: number | string;
+    itemChecklistId: number | string;
+    nome: string;
+    arquivo?: string;
+    tipoMime?: string;
+    tamanhoBytes?: number;
+    status?: string;
+    motivoRejeicao?: string;
+    enviadoEm?: string;
+  }>;
+  linhaDoTempo?: Array<{ status: string; descricao: string; dataHora: string }>;
 }
