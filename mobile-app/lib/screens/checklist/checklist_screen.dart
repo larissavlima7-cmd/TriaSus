@@ -84,11 +84,17 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   bool get _podeEnviar {
     if (_solicitacao == null || _checklist.isEmpty) return false;
     for (final item in _checklist) {
-      if (item.obrigatorio && _getDocumentoAnexado(item.id) == null) {
+      if (item.obrigatorio && !_hasDocumentoUtilizavel(item.id)) {
         return false;
       }
     }
     return true;
+  }
+
+  bool _hasDocumentoUtilizavel(int itemChecklistId) {
+    final documento = _getDocumentoAnexado(itemChecklistId);
+    return documento?.statusValidacao == 'PENDENTE' ||
+        documento?.statusValidacao == 'VALIDO';
   }
 
   int get _totalObrigatorios => _checklist.where((c) => c.obrigatorio).length;
@@ -96,7 +102,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   int get _obrigatoriosAnexados {
     int total = 0;
     for (final item in _checklist) {
-      if (item.obrigatorio && _getDocumentoAnexado(item.id) != null) {
+      if (item.obrigatorio && _hasDocumentoUtilizavel(item.id)) {
         total++;
       }
     }
