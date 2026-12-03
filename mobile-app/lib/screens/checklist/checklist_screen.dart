@@ -112,7 +112,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   int get _totalAnexados {
     int total = 0;
     for (final item in _checklist) {
-      if (_getDocumentoAnexado(item.id) != null) {
+      if (_hasDocumentoUtilizavel(item.id)) {
         total++;
       }
     }

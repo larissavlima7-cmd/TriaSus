@@ -36,6 +36,13 @@ void main() {
       expect(find.text('Revisar e enviar para UBS'), findsOneWidget);
     });
 
+    testWidgets('Contador não inclui documentos rejeitados', (tester) async {
+      await tester.pumpWidget(createTestWidget());
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 de 3 anexados'), findsOneWidget);
+    });
+
     testWidgets('Botão Revisar e enviar deve estar DESABILITADO quando falta item obrigatório', (tester) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
