@@ -93,8 +93,7 @@ void main() {
       await tester.ensureVisible(entrarFinder);
       await tester.pumpAndSettle();
       await tester.tap(entrarFinder);
-      await tester.pump(const Duration(milliseconds: 650));
-      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
 
       expect(find.text('Informe o seu CPF.'), findsOneWidget);
       expect(find.text('Informe sua data de nascimento.'), findsOneWidget);
