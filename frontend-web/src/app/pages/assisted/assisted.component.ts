@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   standalone: true,
@@ -10,12 +11,33 @@ import { ApiService } from '../../core/services/api.service';
     <div class="steps"><div class="step active"><span>1</span><b>Paciente</b></div><i></i><div class="step" [class.active]="step >= 2"><span>2</span><b>Solicitação</b></div><i></i><div class="step" [class.active]="step >= 3"><span>3</span><b>Documentos</b></div></div>
     @if (notice) { <div class="alert alert-info">{{ notice }}</div> }
     @if (error) { <div class="alert alert-error">{{ error }}</div> }
+    @if (demoPreviewComplete) {
+      <section class="panel assisted-panel" aria-live="polite">
+        <div class="panel-heading"><div><h2>Pré-visualização local concluída</h2><p>Confira os dados mantidos apenas nesta tela.</p></div></div>
+        <dl class="assisted-preview">
+          <div><dt>Paciente</dt><dd>{{ patient.nome }}</dd></div>
+          <div><dt>Documento</dt><dd>{{ patient.documento }}</dd></div>
+          <div><dt>Telefone</dt><dd>{{ patient.telefone }}</dd></div>
+          <div><dt>Especialidade</dt><dd>{{ request.especialidadeId === 1 ? 'Ortopedia' : 'Gastroenterologia' }}</dd></div>
+          <div><dt>Queixa</dt><dd>{{ request.queixa }}</dd></div>
+          <div><dt>Tempo de evolução</dt><dd>{{ request.tempo || 'Não informado' }}</dd></div>
+        </dl>
+        <h3>Documentos selecionados</h3>
+        <ul>@for (entry of selectedFiles; track entry.file.name) { <li>{{ entry.file.name }}</li> }</ul>
+        <div class="alert alert-info" role="status">Demonstração local: os dados não foram salvos e o contato não foi validado pelo servidor.</div>
+        <button type="button" class="btn btn-outline" (click)="demoPreviewComplete = false">Voltar ao formulário</button>
+      </section>
+    } @else {
     <section class="panel assisted-panel">
       @if (step === 1) {
-        <div class="panel-heading"><div><h2>Identificação do cidadão</h2><p>Localize um cadastro existente ou preencha os dados para novo paciente.</p></div></div>
-        <label>Buscar por CPF, CNS ou nome<input [(ngModel)]="searchTerm" placeholder="Digite os dados do cidadão" (keyup.enter)="search()"></label>
-        <button class="btn btn-outline" (click)="search()" [disabled]="searching">{{ searching ? 'Buscando...' : '⌕ Buscar paciente' }}</button>
-        @if (foundMessage) { <p class="muted">{{ foundMessage }}</p> }
+        <div class="panel-heading"><div><h2>Identificação do cidadão</h2><p>{{ demoContactVerification ? 'Preencha os dados manualmente para esta pré-visualização local.' : 'Localize um cadastro existente ou preencha os dados para novo paciente.' }}</p></div></div>
+        @if (!demoContactVerification) {
+          <label>Buscar por CPF, CNS ou nome<input [(ngModel)]="searchTerm" placeholder="Digite os dados do cidadão" (keyup.enter)="search()"></label>
+          <button type="button" class="btn btn-outline" (click)="search()" [disabled]="searching">{{ searching ? 'Buscando...' : '⌕ Buscar paciente' }}</button>
+          @if (foundMessage) { <p class="muted">{{ foundMessage }}</p> }
+        } @else {
+          <p class="muted">A busca de pacientes está desativada no modo de demonstração; os dados digitados não serão consultados nem salvos.</p>
+        }
         <div class="form-divider"></div>
         <div class="assisted-fields">
           <label>Nome completo<input [(ngModel)]="patient.nome" placeholder="Nome completo do paciente" required></label>
@@ -23,8 +45,16 @@ import { ApiService } from '../../core/services/api.service';
           <label>Data de nascimento<input type="date" [(ngModel)]="patient.nascimento"></label>
           <label>Telefone / WhatsApp<input [(ngModel)]="patient.telefone" placeholder="(19) 99999-9999"></label>
         </div>
-        <label class="check-line"><input type="checkbox" [(ngModel)]="patient.contatoValidado"> Confirmei com o cidadão que este telefone/WhatsApp está ativo.</label>
-        <div class="step-actions"><span></span><button class="btn btn-primary" (click)="next()" [disabled]="!patient.nome.trim() || !patient.documento.trim() || !patient.nascimento || !patient.telefone.trim() || !patient.contatoValidado">Continuar →</button></div>
+        @if (demoContactVerification) {
+          <div class="alert alert-info" role="note">Modo demonstração local. O código fictício é <strong>123456</strong>; não envie SMS ou WhatsApp. A confirmação não valida o contato no servidor.</div>
+          <label>Código fictício de confirmação<input type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" [(ngModel)]="demoCode" [disabled]="demoContactVerified"></label>
+          @if (demoCodeError) { <div class="alert alert-error" role="alert">{{ demoCodeError }}</div> }
+          <button type="button" class="btn btn-outline" (click)="verifyDemoCode()" [disabled]="demoContactVerified">Confirmar código fictício</button>
+          @if (demoContactVerified) { <p class="muted" role="status">Código confirmado somente nesta demonstração local; o contato não foi validado pelo servidor.</p> }
+        } @else {
+          <label class="check-line"><input type="checkbox" [(ngModel)]="patient.contatoValidado"> Confirmei com o cidadão que este telefone/WhatsApp está ativo.</label>
+        }
+        <div class="step-actions"><span></span><button class="btn btn-primary" (click)="next()" [disabled]="!patient.nome.trim() || !patient.documento.trim() || !patient.nascimento || !patient.telefone.trim() || (demoContactVerification ? !demoContactVerified : !patient.contatoValidado)">Continuar →</button></div>
       } @else if (step === 2) {
         <div class="panel-heading"><div><h2>Dados da solicitação</h2><p>Registre a especialidade e a queixa relatada pelo cidadão.</p></div></div>
         <label>Especialidade<select [(ngModel)]="request.especialidadeId"><option [ngValue]="null">Selecione a especialidade</option><option [ngValue]="1">Ortopedia</option><option [ngValue]="2">Gastroenterologia</option></select></label>
@@ -37,17 +67,20 @@ import { ApiService } from '../../core/services/api.service';
         <div class="upload-box"><div class="upload-symbol">⇧</div><b>Adicionar documentos</b><p>Selecione arquivos JPG, PNG ou PDF de até 5 MB cada.</p><input type="file" multiple accept=".jpg,.jpeg,.png,.pdf" (change)="onFiles($event)"></div>
         @for (entry of selectedFiles; track entry.file.name) {
           <div class="file-row"><span>&#9635;</span><b>{{ entry.file.name }}</b><small>{{ (entry.file.size / 1024 / 1024).toFixed(2) }} MB</small></div>
-          <label>Item do protocolo<select [ngModel]="entry.itemChecklistId" (ngModelChange)="entry.itemChecklistId = $event"><option [ngValue]="null">Selecione o documento</option>@for (item of checklist; track item.id) { <option [ngValue]="item.id">{{ item.nomeDocumento }}{{ item.obrigatorio ? ' (obrigatório)' : ' (opcional)' }}</option> }</select></label>
+          <label>{{ demoContactVerification ? 'Item do checklist de demonstração' : 'Item do protocolo' }}<select [ngModel]="entry.itemChecklistId" (ngModelChange)="entry.itemChecklistId = $event"><option [ngValue]="null">Selecione o documento</option>@for (item of checklist; track item.id) { <option [ngValue]="item.id">{{ item.nomeDocumento }}{{ item.obrigatorio ? ' (obrigatório)' : ' (opcional)' }}</option> }</select></label>
         }
-        <div class="alert alert-info">Associe cada arquivo ao documento correspondente. Todos os itens obrigatórios do protocolo precisam estar anexados.</div>
-        <div class="step-actions"><button class="btn btn-outline" (click)="step = 2">← Voltar</button><button class="btn btn-primary" (click)="submit()" [disabled]="saving || !canSubmit">{{ saving ? 'Enviando...' : 'Concluir cadastro' }}</button></div>
+        <div class="alert alert-info">{{ demoContactVerification ? 'Associe cada arquivo ao item fictício do checklist de demonstração. Nenhum arquivo será enviado.' : 'Associe cada arquivo ao documento correspondente. Todos os itens obrigatórios do protocolo precisam estar anexados.' }}</div>
+        <div class="step-actions"><button class="btn btn-outline" (click)="step = 2">← Voltar</button><button class="btn btn-primary" (click)="submit()" [disabled]="saving || !canSubmit">{{ demoContactVerification ? 'Concluir pré-visualização local' : saving ? 'Enviando...' : 'Concluir cadastro' }}</button></div>
       }
     </section>
+    }
   `
 })
 export class AssistedComponent {
   private readonly api = inject(ApiService);
+  readonly demoContactVerification = environment.demoContactVerification;
   step = 1; searching = false; saving = false; error = ''; notice = ''; foundMessage = '';
+  demoCode = ''; demoCodeError = ''; demoContactVerified = false; demoPreviewComplete = false;
   searchTerm = '';
   patient = { nome: '', documento: '', nascimento: '', telefone: '', contatoValidado: false };
   request: { especialidadeId: number | null; queixa: string; tempo: string } = { especialidadeId: null, queixa: '', tempo: '' };
@@ -62,6 +95,10 @@ export class AssistedComponent {
 
   search(): void {
     if (!this.searchTerm.trim()) return;
+    if (this.demoContactVerification) {
+      this.foundMessage = 'A busca no backend está desativada neste modo de demonstração. Preencha os dados manualmente.';
+      return;
+    }
     this.searching = true; this.foundMessage = '';
     this.api.buscarPaciente(this.searchTerm).subscribe({
       next: results => {
@@ -79,6 +116,16 @@ export class AssistedComponent {
   next(): void {
     this.error = '';
     if (this.step === 2 && this.request.especialidadeId) {
+      if (this.demoContactVerification) {
+        this.checklist = [{
+          id: 0,
+          nomeDocumento: 'Documento de exemplo (fictício)',
+          descricaoOrientacao: 'Item local de demonstração; não representa protocolo oficial.',
+          obrigatorio: false
+        }];
+        this.step = 3;
+        return;
+      }
       this.api.checklist(this.request.especialidadeId).subscribe({
         next: items => { this.checklist = items; this.step = 3; },
         error: () => { this.error = 'Não foi possível carregar o checklist desta especialidade.'; }
@@ -86,6 +133,17 @@ export class AssistedComponent {
       return;
     }
     this.step = Math.min(3, this.step + 1);
+  }
+
+  verifyDemoCode(): void {
+    this.error = '';
+    if (this.demoCode.trim() !== '123456') {
+      this.demoContactVerified = false;
+      this.demoCodeError = 'Código incorreto. Use o código fictício exibido para continuar.';
+      return;
+    }
+    this.demoCodeError = '';
+    this.demoContactVerified = true;
   }
 
   onFiles(event: Event): void {
@@ -99,6 +157,12 @@ export class AssistedComponent {
 
   submit(): void {
     if (!this.canSubmit) { this.error = 'Associe cada arquivo a um item do checklist e anexe todos os documentos obrigatórios.'; return; }
+    if (this.demoContactVerification) {
+      this.error = '';
+      this.notice = '';
+      this.demoPreviewComplete = true;
+      return;
+    }
     const body = new FormData();
     body.append('paciente', new Blob([JSON.stringify(this.patient)], { type: 'application/json' }));
     body.append('solicitacao', new Blob([JSON.stringify(this.request)], { type: 'application/json' }));
