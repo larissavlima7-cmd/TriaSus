@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 import 'package:provider/provider.dart';
+import '../../core/config.dart';
 import '../../core/validators.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/base_screen_layout.dart';
@@ -71,20 +72,27 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final authService = context.read<IAuthService>();
       final docLimpo = DocumentValidators.apenasDigitos(_docController.text);
-      final dataIso = DocumentValidators.converterParaIso(_nascimentoController.text) ??
+      final dataIso =
+          DocumentValidators.converterParaIso(_nascimentoController.text) ??
           _nascimentoController.text;
 
       final result = await authService.loginCidadao(
         cpfOuCns: docLimpo,
         dataNascimento: dataIso,
-        senha: _senhaController.text.trim().isNotEmpty ? _senhaController.text : null,
+        senha: _senhaController.text.trim().isNotEmpty
+            ? _senhaController.text
+            : null,
       );
 
       if (!mounted) return;
 
       // RF08: Validação de contato (Telefone / WhatsApp) antes de liberar acesso à tela inicial
       if (!result.contatoValidado) {
-        await _exibirDialogoConfirmacaoContato(result.telefone ?? '');
+        if (AppConfig.demoContactOtp) {
+          await _exibirDialogoDemoContato();
+        } else {
+          await _exibirDialogoConfirmacaoContato(result.telefone ?? '');
+        }
       } else {
         context.go('/inicio');
       }
@@ -101,6 +109,114 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     }
+  }
+
+  Future<void> _exibirDialogoDemoContato() async {
+    String codigoDigitado = '';
+    String? mensagemErro;
+
+    final confirmado = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return SingleChildScrollView(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 24,
+                  right: 24,
+                  top: 24,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Confirmação demonstrativa',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1E293B),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Código demonstrativo (fictício): 123456',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF007A48),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Este código não é enviado por mensagem e não valida seu contato no servidor.',
+                      style: TextStyle(fontSize: 14, color: Color(0xFF475569)),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      key: const Key('demo-contact-otp-input'),
+                      onChanged: (value) => codigoDigitado = value,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      decoration: const InputDecoration(
+                        labelText: 'Código de confirmação',
+                        hintText: 'Digite o código',
+                        prefixIcon: Icon(Icons.password_outlined),
+                      ),
+                    ),
+                    if (mensagemErro != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        mensagemErro!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        if (codigoDigitado.trim() != '123456') {
+                          setModalState(() {
+                            mensagemErro = 'Código incorreto. Tente novamente.';
+                          });
+                          return;
+                        }
+                        Navigator.of(ctx).pop(true);
+                      },
+                      child: const Text(
+                        'Confirmar código',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (confirmado != true || !mounted) return;
+
+    context.go('/inicio');
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Demonstração local: contato não validado no servidor.'),
+      ),
+    );
   }
 
   Future<void> _exibirDialogoConfirmacaoContato(String telefoneAtual) async {
@@ -172,7 +288,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: telController,
                       inputFormatters: [telMask],
                       keyboardType: TextInputType.phone,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                       decoration: const InputDecoration(
                         labelText: 'Número do WhatsApp',
                         hintText: '(19) 99999-9999',
@@ -191,14 +310,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: validando
                           ? null
                           : () async {
-                              if (!formContatoKey.currentState!.validate()) return;
+                              if (!formContatoKey.currentState!.validate()) {
+                                return;
+                              }
                               setModalState(() => validando = true);
                               final auth = context.read<IAuthService>();
                               final router = GoRouter.of(context);
                               try {
                                 await auth.validarContato(
                                   telefone: DocumentValidators.apenasDigitos(
-                                      telController.text),
+                                    telController.text,
+                                  ),
                                 );
                                 if (ctx.mounted) Navigator.of(ctx).pop();
                                 router.go('/inicio');
@@ -217,7 +339,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             )
                           : const Text(
                               'Confirmar e Continuar',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                     ),
                   ],
@@ -239,7 +364,10 @@ class _LoginScreenState extends State<LoginScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24.0,
+                vertical: 16.0,
+              ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minHeight: constraints.maxHeight - 32,
@@ -338,12 +466,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFFFDAD6),
                                       borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: const Color(0xFFBA1A1A)),
+                                      border: Border.all(
+                                        color: const Color(0xFFBA1A1A),
+                                      ),
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.error_outline,
-                                            color: Color(0xFFBA1A1A), size: 20),
+                                        const Icon(
+                                          Icons.error_outline,
+                                          color: Color(0xFFBA1A1A),
+                                          size: 20,
+                                        ),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
@@ -385,9 +518,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ],
                                   selected: {_tipoDocumento},
-                                  onSelectionChanged: (Set<TipoDocumentoLogin> sel) {
-                                    _onTipoDocumentoChanged(sel.first);
-                                  },
+                                  onSelectionChanged:
+                                      (Set<TipoDocumentoLogin> sel) {
+                                        _onTipoDocumentoChanged(sel.first);
+                                      },
                                   style: ButtonStyle(
                                     visualDensity: VisualDensity.comfortable,
                                     shape: WidgetStateProperty.all(
@@ -406,30 +540,40 @@ class _LoginScreenState extends State<LoginScreen> {
                                   inputFormatters: [
                                     _tipoDocumento == TipoDocumentoLogin.cpf
                                         ? _cpfFormatter
-                                        : _cnsFormatter
+                                        : _cnsFormatter,
                                   ],
                                   style: const TextStyle(fontSize: 16),
                                   decoration: InputDecoration(
-                                    labelText: _tipoDocumento == TipoDocumentoLogin.cpf
+                                    labelText:
+                                        _tipoDocumento == TipoDocumentoLogin.cpf
                                         ? 'Número do CPF'
                                         : 'Número do Cartão SUS (15 dígitos)',
-                                    hintText: _tipoDocumento == TipoDocumentoLogin.cpf
+                                    hintText:
+                                        _tipoDocumento == TipoDocumentoLogin.cpf
                                         ? '000.000.000-00'
                                         : '000000000000000',
-                                    prefixIcon: const Icon(Icons.badge_outlined),
+                                    prefixIcon: const Icon(
+                                      Icons.badge_outlined,
+                                    ),
                                   ),
                                   validator: (valor) {
                                     if (valor == null || valor.trim().isEmpty) {
-                                      return _tipoDocumento == TipoDocumentoLogin.cpf
+                                      return _tipoDocumento ==
+                                              TipoDocumentoLogin.cpf
                                           ? 'Informe o seu CPF.'
                                           : 'Informe o número do Cartão SUS.';
                                     }
-                                    if (_tipoDocumento == TipoDocumentoLogin.cpf) {
-                                      if (!DocumentValidators.validarCPF(valor)) {
+                                    if (_tipoDocumento ==
+                                        TipoDocumentoLogin.cpf) {
+                                      if (!DocumentValidators.validarCPF(
+                                        valor,
+                                      )) {
                                         return 'CPF inválido. Verifique os números.';
                                       }
                                     } else {
-                                      if (!DocumentValidators.validarCNS(valor)) {
+                                      if (!DocumentValidators.validarCNS(
+                                        valor,
+                                      )) {
                                         return 'Cartão SUS deve conter 15 dígitos numéricos.';
                                       }
                                     }
@@ -447,13 +591,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                   decoration: const InputDecoration(
                                     labelText: 'Data de Nascimento',
                                     hintText: 'DD/MM/AAAA',
-                                    prefixIcon: Icon(Icons.calendar_month_outlined),
+                                    prefixIcon: Icon(
+                                      Icons.calendar_month_outlined,
+                                    ),
                                   ),
                                   validator: (valor) {
                                     if (valor == null || valor.trim().isEmpty) {
                                       return 'Informe sua data de nascimento.';
                                     }
-                                    if (!DocumentValidators.validarDataNascimento(valor)) {
+                                    if (!DocumentValidators.validarDataNascimento(
+                                      valor,
+                                    )) {
                                       return 'Data inválida. Digite no formato DD/MM/AAAA.';
                                     }
                                     return null;
@@ -477,10 +625,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     TextButton(
                                       onPressed: () {
-                                        ScaffoldMessenger.of(context).showSnackBar(
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
                                           const SnackBar(
                                             content: Text(
-                                                'O acesso pode ser feito apenas com CPF e data de nascimento. Caso tenha cadastrado senha e a tenha esquecido, procure a recepção da UBS.'),
+                                              'O acesso pode ser feito apenas com CPF e data de nascimento. Caso tenha cadastrado senha e a tenha esquecido, procure a recepção da UBS.',
+                                            ),
                                           ),
                                         );
                                       },
@@ -538,7 +689,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                         )
                                       : const Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
                                           children: [
                                             Text(
                                               'Entrar',
@@ -548,7 +700,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                               ),
                                             ),
                                             SizedBox(width: 8),
-                                            Icon(Icons.arrow_forward_rounded, size: 20),
+                                            Icon(
+                                              Icons.arrow_forward_rounded,
+                                              size: 20,
+                                            ),
                                           ],
                                         ),
                                 ),
@@ -558,9 +713,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                 // Divisor OU ACESSE COM
                                 const Row(
                                   children: [
-                                    Expanded(child: Divider(color: Color(0xFFCBD5E1))),
+                                    Expanded(
+                                      child: Divider(color: Color(0xFFCBD5E1)),
+                                    ),
                                     Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 12),
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
                                       child: Text(
                                         'OU ACESSE COM',
                                         style: TextStyle(
@@ -570,7 +729,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ),
                                       ),
                                     ),
-                                    Expanded(child: Divider(color: Color(0xFFCBD5E1))),
+                                    Expanded(
+                                      child: Divider(color: Color(0xFFCBD5E1)),
+                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 16),
@@ -580,7 +741,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   onPressed: null, // Desabilitado
                                   style: OutlinedButton.styleFrom(
                                     backgroundColor: const Color(0xFFF1F5F9),
-                                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    side: const BorderSide(
+                                      color: Color(0xFFE2E8F0),
+                                    ),
                                     minimumSize: const Size.fromHeight(52),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
@@ -591,10 +754,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                     children: [
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 7, vertical: 3),
+                                          horizontal: 7,
+                                          vertical: 3,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFF0B3B60),
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                         ),
                                         child: const Text(
                                           'g',
@@ -617,10 +784,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                       const SizedBox(width: 8),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 6, vertical: 2),
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFFE2E8F0),
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                         ),
                                         child: const Text(
                                           'em breve',
@@ -665,7 +836,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                       actions: [
                                         TextButton(
-                                          onPressed: () => Navigator.of(ctx).pop(),
+                                          onPressed: () =>
+                                              Navigator.of(ctx).pop(),
                                           child: const Text('OK'),
                                         ),
                                       ],

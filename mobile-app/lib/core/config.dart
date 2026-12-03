@@ -14,6 +14,12 @@ class AppConfig {
   /// Útil para testes rápidos ou quando o backend não estiver em execução.
   static const bool useMock = false;
 
+  /// Habilita a demonstração local, sem envio de código ou validação no servidor.
+  static const bool demoContactOtp = bool.fromEnvironment(
+    'TRIASUS_DEMO_CONTACT_OTP',
+    defaultValue: false,
+  );
+
   /// Nome do aplicativo
   static const String appTitle = 'TriaSUS Americana';
 }
