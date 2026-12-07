@@ -1,6 +1,6 @@
-@"
 # Backend
 backend/target/
+backend/uploads/
 uploads/
 *.log
 .env
@@ -13,11 +13,18 @@ frontend-web/.angular/
 
 # Mobile
 mobile-app/build/
+mobile-app/android/build/
 mobile-app/.dart_tool/
+mobile-app/devtools_options.yaml
 
 # IDE / SO
 .idea/
 .vscode/
 *.iml
 Thumbs.db
-"@ | Set-Content .gitignore
+desktop.ini
+
+# Arquivos soltos na raiz (screenshots, PDFs de teste)
+/*.png
+/*.jpg
+/*.pdf
