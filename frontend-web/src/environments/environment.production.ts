@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:8081/api',
+  apiUrl: 'https://triasus-api.onrender.com/api',
   demoContactVerification: false
 };
