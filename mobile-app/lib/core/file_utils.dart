@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 
 /// Utilitário para manipulação, validação e compressão de documentos
@@ -91,5 +92,20 @@ class FileUtils {
 
     // Se ainda assim persistir além de 5 MB
     throw 'A imagem é muito grande mesmo após compressão. Fotografe novamente com menor resolução.';
+  }
+
+  /// Versão para o navegador (web), onde não existe `File` nem compressão nativa.
+  /// Valida extensão e limite de 5 MB sobre os bytes já lidos e os devolve.
+  /// Lança exceção com mensagem clara em PT-BR.
+  static Uint8List validarBytesParaUpload(Uint8List bytes, String nomeArquivo) {
+    if (!isExtensaoSuportada(nomeArquivo)) {
+      throw 'Formato não suportado. Envie apenas fotos (JPG, PNG) ou documentos PDF.';
+    }
+    if (bytes.length > maxFileSizeBytes) {
+      final tipo = isPdf(nomeArquivo) ? 'O arquivo PDF' : 'A imagem';
+      throw '$tipo excede o limite máximo permitido de 5 MB (${formatarTamanhoBytes(bytes.length)}). '
+          'Envie uma versão com menor resolução.';
+    }
+    return bytes;
   }
 }

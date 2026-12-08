@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -217,7 +219,21 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
         imageQuality: 90,
       );
       if (picked == null) return;
-      await _executarReenvio(solicitacao, docRejeitado, File(picked.path));
+      // Navegador (web): não existe File/caminho; usa os bytes lidos.
+      if (kIsWeb) {
+        await _executarReenvio(
+          solicitacao,
+          docRejeitado,
+          bytes: await picked.readAsBytes(),
+          nomeArquivo: picked.name,
+        );
+        return;
+      }
+      await _executarReenvio(
+        solicitacao,
+        docRejeitado,
+        arquivo: File(picked.path),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -234,11 +250,24 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
+        withData: kIsWeb, // no navegador só vêm os bytes, sem caminho
       );
       if (result == null || result.files.isEmpty) return;
-      final path = result.files.single.path;
+      final escolhido = result.files.single;
+      if (kIsWeb) {
+        final bytes = escolhido.bytes;
+        if (bytes == null) return;
+        await _executarReenvio(
+          solicitacao,
+          docRejeitado,
+          bytes: bytes,
+          nomeArquivo: escolhido.name,
+        );
+        return;
+      }
+      final path = escolhido.path;
       if (path == null) return;
-      await _executarReenvio(solicitacao, docRejeitado, File(path));
+      await _executarReenvio(solicitacao, docRejeitado, arquivo: File(path));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -249,20 +278,32 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
 
   Future<void> _executarReenvio(
     SolicitacaoModel solicitacao,
-    DocumentoAnexoModel docRejeitado,
-    File arquivoOriginal,
-  ) async {
+    DocumentoAnexoModel docRejeitado, {
+    File? arquivo,
+    Uint8List? bytes,
+    String? nomeArquivo,
+  }) async {
     setState(() => _isReenviando = true);
     try {
-      final arquivoPronto = await FileUtils.prepararArquivoParaUpload(
-        arquivoOriginal,
-      );
+      final String caminho;
+      Uint8List? bytesPronto;
+      if (bytes != null) {
+        final nome = nomeArquivo ?? 'documento';
+        bytesPronto = FileUtils.validarBytesParaUpload(bytes, nome);
+        caminho = nome;
+      } else {
+        final arquivoPronto = await FileUtils.prepararArquivoParaUpload(
+          arquivo!,
+        );
+        caminho = arquivoPronto.path;
+      }
 
       if (!mounted) return;
       await context.read<ISolicitacaoService>().reenviarDocumentoPendencia(
         solicitacaoId: solicitacao.id,
         itemChecklistId: docRejeitado.itemChecklistId,
-        filePath: arquivoPronto.path,
+        filePath: caminho,
+        bytes: bytesPronto,
       );
 
       if (mounted) {

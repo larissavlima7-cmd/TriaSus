@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../core/http_client.dart';
 import '../models/models.dart';
@@ -70,14 +71,17 @@ class RealSolicitacaoService implements ISolicitacaoService {
     required int solicitacaoId,
     required int itemChecklistId,
     required String filePath,
+    Uint8List? bytes,
     void Function(int sent, int total)? onProgress,
   }) async {
     try {
-      final file = File(filePath);
-      final nome = file.path.split(RegExp(r'[/\\]')).last;
+      // Sem criar `File` aqui: no navegador (web) isso lança "_Namespace".
+      final nome = filePath.split(RegExp(r'[/\\]')).last;
       final formData = FormData.fromMap({
         'itemChecklistId': itemChecklistId,
-        'arquivo': await MultipartFile.fromFile(filePath, filename: nome),
+        'arquivo': bytes != null
+            ? MultipartFile.fromBytes(bytes, filename: nome)
+            : await MultipartFile.fromFile(filePath, filename: nome),
       });
 
       final response = await _dio.post(
@@ -108,12 +112,14 @@ class RealSolicitacaoService implements ISolicitacaoService {
     required int solicitacaoId,
     required int itemChecklistId,
     required String filePath,
+    Uint8List? bytes,
   }) async {
     try {
       await uploadDocumento(
         solicitacaoId: solicitacaoId,
         itemChecklistId: itemChecklistId,
         filePath: filePath,
+        bytes: bytes,
       );
       // Reenvia para conferência na UBS sem perder os dados
       await submeterSolicitacao(solicitacaoId);
@@ -296,6 +302,7 @@ class MockSolicitacaoService implements ISolicitacaoService {
     required int solicitacaoId,
     required int itemChecklistId,
     required String filePath,
+    Uint8List? bytes,
     void Function(int sent, int total)? onProgress,
   }) async {
     if (onProgress != null) {
@@ -308,10 +315,14 @@ class MockSolicitacaoService implements ISolicitacaoService {
       await Future.delayed(const Duration(milliseconds: 500));
     }
 
-    final file = File(filePath);
     int tamanho = 1468006;
-    if (file.existsSync()) {
-      tamanho = file.lengthSync();
+    if (bytes != null) {
+      tamanho = bytes.length;
+    } else {
+      final file = File(filePath);
+      if (file.existsSync()) {
+        tamanho = file.lengthSync();
+      }
     }
 
     final doc = DocumentoAnexoModel(
@@ -387,12 +398,14 @@ class MockSolicitacaoService implements ISolicitacaoService {
     required int solicitacaoId,
     required int itemChecklistId,
     required String filePath,
+    Uint8List? bytes,
   }) async {
     try {
       await uploadDocumento(
         solicitacaoId: solicitacaoId,
         itemChecklistId: itemChecklistId,
         filePath: filePath,
+        bytes: bytes,
       );
       // Reenvia para conferência na UBS sem perder os dados
       await submeterSolicitacao(solicitacaoId);

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:triasus_app/core/file_utils.dart';
 import 'package:triasus_app/core/validators.dart';
@@ -71,6 +72,28 @@ void main() {
           tempPdf.deleteSync();
         }
       }
+    });
+  });
+
+  group('Validação de arquivo no navegador, por bytes (RNF04)', () {
+    test('Deve aceitar PDF dentro do limite e devolver os mesmos bytes', () {
+      final bytes = Uint8List(1024);
+      expect(FileUtils.validarBytesParaUpload(bytes, 'laudo.pdf'), same(bytes));
+    });
+
+    test('Deve rejeitar extensão não suportada', () {
+      expect(
+        () => FileUtils.validarBytesParaUpload(Uint8List(10), 'arquivo.exe'),
+        throwsA(contains('Formato não suportado')),
+      );
+    });
+
+    test('Deve rejeitar arquivo acima de 5 MB', () {
+      final grande = Uint8List(FileUtils.maxFileSizeBytes + 1);
+      expect(
+        () => FileUtils.validarBytesParaUpload(grande, 'foto.jpg'),
+        throwsA(contains('5 MB')),
+      );
     });
   });
 }

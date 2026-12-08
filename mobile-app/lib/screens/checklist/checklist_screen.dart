@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -221,8 +223,18 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
 
       if (pickedFile == null) return;
 
+      // Navegador (web): não existe File/caminho; usa os bytes lidos.
+      if (kIsWeb) {
+        await _processarEUploadArquivo(
+          item,
+          bytes: await pickedFile.readAsBytes(),
+          nomeArquivo: pickedFile.name,
+        );
+        return;
+      }
+
       final arquivoOriginal = File(pickedFile.path);
-      await _processarEUploadArquivo(item, arquivoOriginal);
+      await _processarEUploadArquivo(item, arquivo: arquivoOriginal);
     } catch (e) {
       if (!mounted) return;
       _tratarErroPermissaoOuCaptura(e.toString());
@@ -234,15 +246,28 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
+        withData: kIsWeb, // no navegador só vêm os bytes, sem caminho
       );
 
       if (result == null || result.files.isEmpty) return;
 
-      final path = result.files.single.path;
+      final escolhido = result.files.single;
+      if (kIsWeb) {
+        final bytes = escolhido.bytes;
+        if (bytes == null) return;
+        await _processarEUploadArquivo(
+          item,
+          bytes: bytes,
+          nomeArquivo: escolhido.name,
+        );
+        return;
+      }
+
+      final path = escolhido.path;
       if (path == null) return;
 
       final arquivoOriginal = File(path);
-      await _processarEUploadArquivo(item, arquivoOriginal);
+      await _processarEUploadArquivo(item, arquivo: arquivoOriginal);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -273,7 +298,11 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   }
 
   Future<void> _processarEUploadArquivo(
-      ChecklistItemModel item, File arquivoOriginal) async {
+    ChecklistItemModel item, {
+    File? arquivo,
+    Uint8List? bytes,
+    String? nomeArquivo,
+  }) async {
     setState(() {
       _erroGeral = null;
       _progressoUpload[item.id] = 0.05;
@@ -281,15 +310,26 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
 
     try {
       // Compressão / Otimização conforme RNF04 e CT-06
-      final arquivoPronto =
-          await FileUtils.prepararArquivoParaUpload(arquivoOriginal);
+      // (no navegador valida só extensão e 5 MB, sem compressão nativa)
+      final String caminho;
+      Uint8List? bytesPronto;
+      if (bytes != null) {
+        final nome = nomeArquivo ?? 'documento';
+        bytesPronto = FileUtils.validarBytesParaUpload(bytes, nome);
+        caminho = nome;
+      } else {
+        final arquivoPronto =
+            await FileUtils.prepararArquivoParaUpload(arquivo!);
+        caminho = arquivoPronto.path;
+      }
 
       if (!mounted) return;
       final service = context.read<ISolicitacaoService>();
       final docCriado = await service.uploadDocumento(
         solicitacaoId: widget.solicitacaoId,
         itemChecklistId: item.id,
-        filePath: arquivoPronto.path,
+        filePath: caminho,
+        bytes: bytesPronto,
         onProgress: (sent, total) {
           if (mounted && total > 0) {
             setState(() {
