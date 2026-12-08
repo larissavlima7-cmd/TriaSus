@@ -1,0 +1,31 @@
+# Blueprint do Render: backend (Docker) + PostgreSQL.
+# O painel web é hospedado à parte, no Vercel.
+databases:
+  - name: triasus-db
+    databaseName: triasus_americana
+    user: triasus
+    plan: free
+
+services:
+  - type: web
+    name: triasus-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        fromDatabase: { name: triasus-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: triasus-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: triasus-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: triasus-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: triasus-db, property: password }
+      # Preencher depois com a URL do Vercel (sem barra no final).
+      - key: APP_CORS_ALLOWED_ORIGIN
+        sync: false
