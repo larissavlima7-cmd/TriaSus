@@ -213,3 +213,6 @@ erDiagram
 | --- | --- | --- | --- | --- | --- | --- |
 | CT-05 | RNF01, RNF02 |Segurança e Controle de Perfis (RBAC)| Tentar acessar o painel de validação clínica e os documentos anexados utilizando um token de perfil Cidadão ou Recepção em endpoints restritos a Profissional de Saúde.| API bloqueia a requisição (HTTP 403 Forbidden), tráfego ocorre via HTTPS e tentativa é registrada no log de auditoria. | | |
 | CT-06 | RNF03, RNF04, RNF05 | Compressão de Mídia e Acessibilidade Mobile | Realizar upload de uma foto de 8 MB tirada pela câmera de um smartphone em conexão móvel simulada (3G) através do aplicativo Flutter, testando também o aumento de fonte para público idoso.| Imagem é comprimida automaticamente no cliente antes do envio, upload conclui sem falha e interface mantém contraste/legibilidade adequados. | | |
+
+### 7. Instalação
+Processo de instalação do projeto.
