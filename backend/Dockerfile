@@ -10,6 +10,8 @@ RUN mvn -B -q -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
+# Datas gravadas no horário de Brasília (o servidor usa UTC por padrão).
+ENV TZ=America/Sao_Paulo
 
 # Variáveis esperadas no servidor:
 #   JWT_SECRET            (obrigatória, mínimo 32 caracteres)

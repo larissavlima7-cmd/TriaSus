@@ -56,6 +56,7 @@ export class ApiService {
 
     return this.http.get<{ content: Array<{
       id: number | string;
+      protocolo?: string;
       pacienteNome: string;
       especialidadeNome: string;
       status: string;
@@ -65,6 +66,7 @@ export class ApiService {
       map(page => ({
         content: page.content.map(item => ({
           id: item.id,
+          protocolo: item.protocolo,
           paciente: item.pacienteNome,
           especialidade: item.especialidadeNome,
           status: item.status,

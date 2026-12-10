@@ -3,9 +3,12 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { DashboardData } from '../../core/models';
 
+import { RotuloPipe } from '../../core/rotulos.pipe';
+import { DatePipe } from '@angular/common';
+
 @Component({
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe, RotuloPipe],
   template: `
     <div class="page-heading">
       <div><span class="eyebrow">PAINEL DA UNIDADE</span><h1>Visão geral</h1><p>Acompanhe as solicitações e a organização dos encaminhamentos da UBS.</p></div>
@@ -36,7 +39,7 @@ import { DashboardData } from '../../core/models';
           @if ((data.recentes ?? []).length) {
             <div class="recent-list">
               @for (item of data.recentes ?? []; track item.id) {
-                <a class="recent-item" [routerLink]="['/conferencia', item.id]"><span class="recent-avatar">{{ item.paciente.charAt(0) }}</span><span class="recent-info"><b>{{ item.paciente }}</b><small>{{ item.especialidade }} · {{ item.data || 'Data não informada' }}</small></span><span class="status-pill" [class]="statusClass(item.status)">{{ item.status }}</span></a>
+                <a class="recent-item" [routerLink]="['/conferencia', item.id]"><span class="recent-avatar">{{ item.paciente.charAt(0) }}</span><span class="recent-info"><b>{{ item.paciente }}</b><small>{{ item.especialidade }} · {{ (item.data | date: 'dd/MM/yyyy HH:mm') || 'Data não informada' }}</small></span><span class="status-pill" [class]="statusClass(item.status)">{{ item.status | rotulo }}</span></a>
               }
             </div>
           } @else { <div class="empty-state">Nenhuma solicitação recente retornada pela API.</div> }

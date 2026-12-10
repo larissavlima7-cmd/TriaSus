@@ -1,11 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
+import { RotuloPipe } from './core/rotulos.pipe';
 
 @Component({
   selector: 'tria-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, RotuloPipe],
   template: `
     @if (auth.isAuthenticated) {
       <div class="app-shell">
@@ -37,7 +38,7 @@ import { AuthService } from './core/services/auth.service';
             <div class="topbar-spacer"></div>
             <div class="top-user">
               <div class="avatar">{{ initials }}</div>
-              <div class="user-info"><strong>{{ auth.user?.nome || 'Profissional' }}</strong><small>{{ auth.user?.perfil || 'Equipe UBS' }}</small></div>
+              <div class="user-info"><strong>{{ auth.user?.nome || 'Profissional' }}</strong><small>{{ (auth.user?.perfil | rotulo) || 'Equipe UBS' }}</small></div>
             </div>
           </header>
           <section class="page-area"><router-outlet /></section>

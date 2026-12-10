@@ -1,12 +1,14 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { Solicitacao } from '../../core/models';
+import { RotuloPipe } from '../../core/rotulos.pipe';
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, DatePipe, RotuloPipe],
   template: `
     <div class="page-heading"><div><span class="eyebrow">GESTÃO DE ENCAMINHAMENTOS</span><h1>Fila de solicitações</h1><p>Consulte e acompanhe os pedidos recebidos pela unidade.</p></div><button class="btn btn-outline" (click)="exportar()" [disabled]="exporting">⇩ {{ exporting ? 'Preparando...' : 'Exportar JSON' }}</button></div>
     <section class="panel filters-panel">
@@ -26,7 +28,7 @@ import { Solicitacao } from '../../core/models';
       @else if (rows.length) {
         <div class="table-scroll"><table><thead><tr><th>Paciente</th><th>Especialidade</th><th>Data</th><th>Status documental</th><th>Prioridade oficial</th><th></th></tr></thead><tbody>
           @for (row of rows; track row.id) {
-            <tr><td><b>{{ row.paciente }}</b><small class="table-sub">{{ row.cpf || 'Documento não informado' }}</small></td><td>{{ row.especialidade }}</td><td>{{ row.data || '—' }}</td><td><span class="status-pill" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td><td>{{ row.prioridade || 'Não definida' }}</td><td><a class="table-action" [routerLink]="['/conferencia', row.id]" aria-label="Abrir solicitação">Abrir →</a></td></tr>
+            <tr><td><b>{{ row.paciente }}</b><small class="table-sub">{{ row.protocolo || 'Sem protocolo' }}</small></td><td>{{ row.especialidade }}</td><td>{{ (row.data | date: 'dd/MM/yyyy HH:mm') || '—' }}</td><td><span class="status-pill" [class]="statusClass(row.status)">{{ row.status | rotulo }}</span></td><td>{{ (row.prioridade | rotulo) || 'Não definida' }}</td><td><a class="table-action" [routerLink]="['/conferencia', row.id]" aria-label="Abrir solicitação">Abrir →</a></td></tr>
           }
         </tbody></table></div>
         <div class="pagination"><span>Exibindo página {{ page + 1 }}</span><div><button class="btn btn-small btn-outline" (click)="changePage(-1)" [disabled]="page === 0">Anterior</button><button class="btn btn-small btn-outline" (click)="changePage(1)" [disabled]="rows.length < size">Próxima</button></div></div>
@@ -52,9 +54,6 @@ export class QueueComponent implements OnInit {
   statusClass(value: string): string {
     const s = value.toLowerCase();
     return s.includes('pend') ? 'status-pending' : s.includes('apto') ? 'status-done' : 'status-review';
-  }
-  statusLabel(value: string): string {
-    return ({ EM_CONFERENCIA_UBS: 'Em conferência', PENDENCIA_DOCUMENTAL: 'Pendência documental', APTO_REGULACAO: 'Apto para regulação' } as Record<string,string>)[value] ?? value.replaceAll('_',' ');
   }
   exportar(): void {
     this.exporting = true; this.api.exportar().subscribe({
