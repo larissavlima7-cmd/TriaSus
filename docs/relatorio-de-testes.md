@@ -1,6 +1,6 @@
 # Relatório de Testes — TriaSUS
 
-> Sistema de Pré-Triagem e Qualificação Documental para Encaminhamentos nas UBSs de Americana.
+Sistema de Pré-Triagem e Qualificação Documental para Encaminhamentos nas UBSs de Americana.
 
 ## 1. Identificação
 
@@ -32,7 +32,23 @@
 
 ## 4. Casos de teste
 
-### 4.1 Backend
+### 4.1 Casos de Teste Funcionais (Fluxos de Negócio)
+
+| ID | Requisitos | Cenário | Descrição | Resultado Esperado | Resultado Observado | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| CT-01 | RF01, RF02, RF03, RF08 | Submissão de Pré-Triagem e Validação de Checklist | Cidadão acessa com CPF e data de nascimento, confirma telefone/WhatsApp, seleciona especialidade (ex: Ortopedia), preenche queixa/sintomas e tenta enviar sem anexar o exame prévio exigido pelo protocolo. Após bloqueio, anexa o PDF/foto e conclui. | Acesso validado, contato marcado como validado, sistema impede envio sem anexo obrigatório e cria solicitação com status Em Conferência na UBS. | O sistema funciona perfeitamente, ele notifica a ausencia de documentos e pede que o usuário anexe, depois com tudo em ordem, a solicitação é criada. | [✔️] APROVADO |
+| CT-02 | RF04, RF07 | Pré-Triagem Assistida e Sinais Vitais no Acolhimento | Recepcionista da UBS cadastra solicitação para paciente idoso sem smartphone. Em seguida, técnico de enfermagem lança Pressão Arterial (140x90 mmHg) e Glicemia (118 mg/dL) com origem Acolhimento UBS. | Solicitação vinculada ao paciente e sinais vitais registrados como aferição oficial da UBS, diferenciados de auto-relatos domiciliares. | A solicitação foi iniciada com os sintomas e sinais vitais registrados, o processo de documentação está funcionando perfeitamente e a validação final ocorre corretamente. | [✔️] APROVADO |
+| CT-03 | RF05, RF06 | Conferência Documental e Devolução Orientada | Profissional da UBS abre a solicitação no painel Angular, identifica que a foto do pedido médico está ilegível e devolve marcando exatamente esse item como pendente. | Status muda para Pendência Documental, notificação é enviada ao cidadão pelo canal online da UBS e os dados já preenchidos são preservados. | Visualização e validação dos documentos ocorre perfeitamente. | [✔️] APROVADO |
+| CT-04 | RF05, RF08 | Aprovação na UBS e Geração de Resumo para Regulação | Após reenvio legível pelo cidadão, profissional valida todos os anexos, define a prioridade clínica oficial e aprova a solicitação para regulação. | Status atualizado para Apto para Regulação na linha do tempo do cidadão e pacote estruturado gerado para lançamento no Conecta Saúde / SISREG. | é possível validar os documentos e o status é atualizado. | [✔️] APROVADO |
+
+### 4.2 Casos de Teste Não Funcionais
+
+| ID | Requisitos | Escopo | Descrição | Critério | Resultado observado | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| CT-05 | RNF01, RNF02 | Segurança e Controle de Perfis (RBAC) | Tentar acessar o painel de validação clínica e os documentos anexados utilizando um token de perfil Cidadão ou Recepção em endpoints restritos a Profissional de Saúde. | API bloqueia a requisição (HTTP 403 Forbidden), tráfego ocorre via HTTPS e tentativa é registrada no log de auditoria. | O sistema não permite o acesso ao cidadão/recepção à parte restrita aos profissionais de saúde | [✔️] APROVADO |
+| CT-06 | RNF03, RNF04, RNF05 | Compressão de Mídia e Acessibilidade Mobile | Realizar upload de uma foto de 8 MB tirada pela câmera de um smartphone em conexão móvel simulada (3G) através do aplicativo Flutter, testando também o aumento de fonte para público idoso. | Imagem é comprimida automaticamente no cliente antes do envio, upload conclui sem falha e interface mantém contraste/legibilidade adequados. | É possivel realizar o upload de uma foto tirada pela câmera, o arquivo é anexado normalmente e conclui sem falha, mantendo o contraste e a legibilidade adequadamente. | [✔️] APROVADO |
+
+### 4.3 Backend
 
 Arquivo: `backend/src/test/java/br/gov/sp/americana/triasus/TriasusUnitTests.java` · Comando: `cd backend; mvn test` · Tempo total: 0,593 s
 
@@ -43,7 +59,7 @@ Arquivo: `backend/src/test/java/br/gov/sp/americana/triasus/TriasusUnitTests.jav
 | CT-BE-03 | RF04 | Pressão arterial fora do padrão é rejeitada | Mesmos dados, com pressão `120X80` (X maiúsculo) | Pelo menos uma violação de validação (formato NNNxNN) | ✅ Passou |
 | CT-BE-04 | RF05 | Aprovação exige prioridade oficial | `AprovarSolicitacaoDTO(null, "Obs")` | Pelo menos uma violação (prioridade oficial obrigatória) | ✅ Passou |
 
-### 4.2 App mobile: validações e regras (unitários)
+### 4.4 App mobile: validações e regras (unitários)
 
 Arquivos: `mobile-app/test/unit/` · Comando: `cd mobile-app; flutter test`
 
@@ -61,7 +77,7 @@ Arquivos: `mobile-app/test/unit/` · Comando: `cd mobile-app; flutter test`
 | CT-UN-10 | RNF04 / RF03 | Upload no navegador: extensão não suportada é recusada | 10 bytes com nome `arquivo.exe` | Erro “Formato não suportado” | ✅ Passou |
 | CT-UN-11 | RNF04 | Upload no navegador: acima de 5 MB é recusado | Imagem `foto.jpg` com 5 MB + 1 byte | Erro citando o limite de “5 MB” | ✅ Passou |
 
-### 4.3 App mobile: telas (widget)
+### 4.5 App mobile: telas (widget)
 
 Arquivos: `mobile-app/test/widget/` e `mobile-app/test/widget_test.dart`
 
@@ -75,7 +91,7 @@ Arquivos: `mobile-app/test/widget/` e `mobile-app/test/widget_test.dart`
 | CT-TL-06 | RF01 | Login com campos vazios é bloqueado | Toque em “Entrar” sem preencher nada | Mensagens “Informe o seu CPF.” e “Informe sua data de nascimento.” exibidas; envio bloqueado | ✅ Passou |
 | CT-TL-07 | Geral | App inicia sem erro (smoke test) | `TriaSusApp` montado no testador | Widget raiz renderizado | ✅ Passou |
 
-### 4.4 App mobile: demonstração de confirmação por código (OTP)
+### 4.6 App mobile: demonstração de confirmação por código (OTP)
 
 A demonstração é opcional e fica desligada por padrão. O arquivo de teste escolhe o caso conforme a flag `TRIASUS_DEMO_CONTACT_OTP`: com a flag desligada roda 1 teste; com ela ligada rodam 2. Por isso a execução padrão tem 19 testes e a execução com a demo ligada tem 20.
 
