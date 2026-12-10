@@ -217,7 +217,7 @@ erDiagram
 ### 7. Instalação
 Processo de instalação do projeto. Os comandos são para **Windows (PowerShell)** e partem da **pasta raiz do projeto**.
 
-## 1. O que instalar antes
+#### 7.1. O que instalar antes
 
 | Ferramenta | Versão | Usada em |
 |---|---|---|
@@ -229,7 +229,7 @@ Processo de instalação do projeto. Os comandos são para **Windows (PowerShell
 | Flutter | com Dart 3.12.2 ou superior | app do cidadão |
 | Android Studio | opcional | emulador Android |
 
-## 2. Baixar o código
+#### 7.2. Baixar o código
 
 ```powershell
 git clone https://github.com/larissavlima7-cmd/TriaSus.git
@@ -239,7 +239,7 @@ git clone https://github.com/larissavlima7-cmd/TriaSus.git
 cd TriaSus
 ```
 
-## 3. Banco de dados
+#### 7.3. Banco de dados
 
 Troque `18` pela versão do PostgreSQL instalada. Cada comando pede a senha do usuário `postgres`.
 
@@ -257,7 +257,7 @@ O arquivo já traz as tabelas e os dados de teste.
 
 A tabela `documento_conteudo`, que guarda os arquivos anexados, é criada pelo backend quando ele inicia.
 
-## 4. Backend (API)
+#### 7.4. Backend (API)
 
 O `JWT_SECRET` é obrigatório e precisa de pelo menos 32 caracteres. Use um valor seu, e não o publique.
 
@@ -277,7 +277,7 @@ cd backend; mvn spring-boot:run
 
 A API fica em `http://localhost:8081/api`. Está pronta quando o terminal mostrar `Started TriasusApplication`. Deixe esse terminal aberto.
 
-## 5. Painel web (profissional e recepção)
+#### 7.5. Painel web (profissional e recepção)
 
 Em outro terminal, na raiz do projeto:
 
@@ -287,7 +287,7 @@ cd frontend-web; npm install; npm start
 
 Abra `http://localhost:4200`.
 
-## 6. App do cidadão (Flutter)
+#### 7.6. App do cidadão (Flutter)
 
 Em outro terminal, na raiz do projeto:
 
@@ -319,7 +319,7 @@ Depois, rode o app:
 flutter run -d chrome --web-port=5000 --dart-define=API_BASE_URL=http://localhost:8081/api
 ```
 
-## 7. Acessos de teste
+#### 7.7. Acessos de teste
 
 Dados **fictícios**, que valem só para o banco criado no passo 3.
 
@@ -329,7 +329,7 @@ Dados **fictícios**, que valem só para o banco criado no passo 3.
 | Profissional de saúde (Ana) | Painel web | `enfermagem@triasus.local` | `Triasus@123` |
 | Recepção / ACS (Bruno) | Painel web | `recepcao@triasus.local` | `Triasus@123` |
 
-## 8. Conferir se está tudo certo
+#### 7.8. Conferir se está tudo certo
 
 ```powershell
 cd backend; mvn test
@@ -345,7 +345,7 @@ cd frontend-web; npm run build
 
 O guia de testes está em [docs/testes.md](docs/testes.md), e os casos detalhados em [docs/relatorio-de-testes.md](docs/relatorio-de-testes.md).
 
-## 9. Problemas comuns
+#### 7.9. Problemas comuns
 
 | Mensagem ou sintoma | O que fazer |
 |---|---|
