@@ -74,7 +74,7 @@ Faça isto de 15 a 30 minutos antes:
 | Internet caiu | Usar o celular como roteador. Se não resolver, mostrar os prints ou o vídeo. |
 | Primeiro acesso muito lento | É a API acordando (até ~1 min). Aguardar e tentar de novo. |
 | Login do painel ou do app dá erro | Reabrir a página e tentar de novo. Se persistir, no Render abrir o serviço `triasus-api` e usar **Manual Deploy → Restart**. |
-| Documento não abre no painel | Os arquivos enviados ficam em disco temporário e somem quando a API reinicia. Faça o fluxo inteiro de uma vez, sem reaproveitar solicitações antigas. |
+| Documento não abre no painel | Anexos enviados antes de os arquivos passarem a ser salvos no banco se perderam. Devolva por pendência e reenvie pelo app. |
 | Câmera não funciona no navegador | Anexar um PDF ou usar o app instalado no celular. |
 
 **Restaurar o banco ao estado original** (apaga as solicitações criadas nos ensaios). Use a *External Database URL* do banco no Render, sem divulgar a senha:
@@ -91,4 +91,4 @@ Depois, reinicie a API no Render.
 - **E a proteção de dados (LGPD)?** Tráfego por HTTPS, login com JWT, acesso por perfil (cidadão, recepção/ACS, profissional) e registro de auditoria.
 - **A confirmação de telefone envia SMS ou WhatsApp?** Não. O app pede e registra o telefone, mas não há envio real de código, porque não há provedor de mensagens definido. Existe uma demonstração opcional de código fixo, desligada por padrão.
 - **Por que há dados de teste públicos?** É um ambiente de demonstração. O seed é fictício e não deve receber dados reais de pacientes.
-- **Quais são as limitações conhecidas?** Os arquivos enviados não são persistentes na hospedagem gratuita, a API demora no primeiro acesso e o painel web não tem testes automatizados (veja o relatório).
+- **Quais são as limitações conhecidas?** A API demora no primeiro acesso e o painel web não tem testes automatizados (veja o relatório).

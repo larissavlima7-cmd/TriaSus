@@ -10,8 +10,6 @@ RUN mvn -B -q -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
-RUN mkdir -p /app/uploads
-ENV APP_UPLOAD_DIR=/app/uploads
 
 # Variáveis esperadas no servidor:
 #   JWT_SECRET            (obrigatória, mínimo 32 caracteres)

@@ -30,15 +30,7 @@ import { Solicitacao } from '../../core/models';
               <label>Temperatura (°C)<input [(ngModel)]="vitals.temperatura" placeholder="Ex.: 36.5"></label>
               <label>Glicemia capilar (mg/dL)<input [(ngModel)]="vitals.glicemia" type="number" placeholder="Ex.: 98"></label>
               <label>Saturação (%)<input [(ngModel)]="vitals.saturacao" type="number" placeholder="Ex.: 98"></label>
-              <section class="panel">
-            <div class="panel-heading"><div><h2>Linha do tempo</h2><p>Histórico de movimentações da solicitação</p></div></div>
-            @if ((item.linhaDoTempo ?? []).length) {
-              @for (ev of item.linhaDoTempo ?? []; track $index) {
-                <div class="document-row"><span class="document-icon">●</span><div class="document-info"><b>{{ ev.status }}</b><small>{{ ev.descricao }} · {{ ev.dataHora }}</small></div></div>
-              }
-            } @else { <div class="empty-state">Nenhum evento registrado na linha do tempo.</div> }
-          </section>
-        </div>
+            </div>
             <div style="margin-top:12px;display:flex;justify-content:flex-end;"><button class="btn btn-outline" (click)="salvarSinaisVitais()" [disabled]="saving">Salvar sinais vitais</button></div>
           </section>
           <section class="panel">
@@ -114,7 +106,9 @@ export class ReviewComponent implements OnInit, OnDestroy {
   preview(docId: string | number): void {
     this.api.documento(String(docId)).subscribe({
       next: blob => { this.closePreview(); this.previewUrl = URL.createObjectURL(blob); this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl); },
-      error: () => this.notice = 'Não foi possível abrir o documento. Verifique sua permissão e o endpoint autenticado.'
+      error: (err) => this.notice = err?.status === 404
+        ? 'O arquivo não está mais no servidor. Devolva por pendência para o cidadão reenviar.'
+        : 'Não foi possível abrir o documento. Tente novamente.'
     });
   }
   closePreview(): void { if (this.previewUrl) URL.revokeObjectURL(this.previewUrl); this.previewUrl = ''; this.safePreviewUrl = ''; }

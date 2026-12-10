@@ -8,22 +8,21 @@ import br.gov.sp.americana.triasus.repository.ChecklistProtocoloRepository;
 import br.gov.sp.americana.triasus.repository.DocumentoAnexoRepository;
 import br.gov.sp.americana.triasus.repository.SolicitacaoRepository;
 import br.gov.sp.americana.triasus.security.UsuarioAutenticado;
-import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,39 +31,27 @@ public class DocumentoService {
 
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
-    @Value("${app.upload-dir:uploads}")
-    private String uploadDirProperty;
-
-    private Path uploadDirPath;
-
     private final DocumentoAnexoRepository documentoAnexoRepository;
     private final SolicitacaoRepository solicitacaoRepository;
     private final ChecklistProtocoloRepository checklistProtocoloRepository;
     private final SolicitacaoService solicitacaoService;
     private final AuditoriaService auditoriaService;
+    private final JdbcTemplate jdbcTemplate;
 
     public DocumentoService(
             DocumentoAnexoRepository documentoAnexoRepository,
             SolicitacaoRepository solicitacaoRepository,
             ChecklistProtocoloRepository checklistProtocoloRepository,
             SolicitacaoService solicitacaoService,
-            AuditoriaService auditoriaService
+            AuditoriaService auditoriaService,
+            JdbcTemplate jdbcTemplate
     ) {
         this.documentoAnexoRepository = documentoAnexoRepository;
         this.solicitacaoRepository = solicitacaoRepository;
         this.checklistProtocoloRepository = checklistProtocoloRepository;
         this.solicitacaoService = solicitacaoService;
         this.auditoriaService = auditoriaService;
-    }
-
-    @PostConstruct
-    public void init() {
-        this.uploadDirPath = Paths.get(uploadDirProperty).toAbsolutePath().normalize();
-        try {
-            Files.createDirectories(this.uploadDirPath);
-        } catch (IOException e) {
-            throw new IllegalStateException("Não foi possível criar o diretório de uploads: " + uploadDirPath, e);
-        }
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Transactional
@@ -107,14 +94,15 @@ public class DocumentoService {
             default -> "";
         };
 
-        String nomeArquivoDisco = UUID.randomUUID() + extensao;
-        Path destino = this.uploadDirPath.resolve(nomeArquivoDisco).normalize();
-
-        try (InputStream inputStream = file.getInputStream()) {
-            Files.copy(inputStream, destino, StandardCopyOption.REPLACE_EXISTING);
+        byte[] conteudo;
+        try {
+            conteudo = file.getBytes();
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao salvar arquivo no disco.", e);
+            throw new IllegalStateException("Falha ao ler o arquivo enviado.", e);
         }
+
+        // Identificador lógico: o conteúdo fica na tabela documento_conteudo.
+        String referencia = "db/" + UUID.randomUUID() + extensao;
 
         Optional<DocumentoAnexo> anexoExistente = documentoAnexoRepository.findBySolicitacaoIdAndItemChecklistId(solicitacaoId, itemChecklistId);
         DocumentoAnexo anexo;
@@ -127,7 +115,7 @@ public class DocumentoService {
             } catch (Exception ignored) {}
 
             anexo.setNomeArquivoOriginal(file.getOriginalFilename());
-            anexo.setUrlArquivo(destino.toString());
+            anexo.setUrlArquivo(referencia);
             anexo.setTipoMime(mimeReal);
             anexo.setTamanhoBytes(file.getSize());
             anexo.setStatusValidacao(StatusValidacao.PENDENTE);
@@ -138,7 +126,7 @@ public class DocumentoService {
             anexo.setSolicitacao(solicitacao);
             anexo.setItemChecklist(itemChecklist);
             anexo.setNomeArquivoOriginal(file.getOriginalFilename());
-            anexo.setUrlArquivo(destino.toString());
+            anexo.setUrlArquivo(referencia);
             anexo.setTipoMime(mimeReal);
             anexo.setTamanhoBytes(file.getSize());
             anexo.setStatusValidacao(StatusValidacao.PENDENTE);
@@ -146,6 +134,10 @@ public class DocumentoService {
         }
 
         anexo = documentoAnexoRepository.save(anexo);
+        jdbcTemplate.update(
+                "INSERT INTO documento_conteudo (documento_id, conteudo) VALUES (?, ?) "
+                        + "ON CONFLICT (documento_id) DO UPDATE SET conteudo = EXCLUDED.conteudo",
+                anexo.getId(), conteudo);
 
         if (solicitacao.getStatus() == SolicitacaoStatus.PENDENCIA_DOCUMENTAL) {
             solicitacao.setStatus(SolicitacaoStatus.EM_CONFERENCIA_UBS);
@@ -183,16 +175,27 @@ public class DocumentoService {
             );
         } catch (Exception ignored) {}
 
+        Resource resource = carregarConteudo(anexo);
         try {
-            Path path = Paths.get(anexo.getUrlArquivo());
-            Resource resource = new UrlResource(path.toUri());
-            if (!resource.exists() || !resource.isReadable()) {
-                throw new RecursoNaoEncontradoException("Arquivo físico não encontrado no servidor.");
-            }
-            return new DownloadArquivo(resource, anexo.getTipoMime(), anexo.getNomeArquivoOriginal(), anexo.getTamanhoBytes());
-        } catch (MalformedURLException e) {
-            throw new IllegalStateException("Erro ao carregar arquivo físico.", e);
+            return new DownloadArquivo(resource, anexo.getTipoMime(), anexo.getNomeArquivoOriginal(), resource.contentLength());
+        } catch (IOException e) {
+            throw new IllegalStateException("Erro ao carregar o arquivo.", e);
         }
+    }
+
+    private Resource carregarConteudo(DocumentoAnexo anexo) {
+        List<byte[]> conteudo = jdbcTemplate.queryForList(
+                "SELECT conteudo FROM documento_conteudo WHERE documento_id = ?", byte[].class, anexo.getId());
+        if (!conteudo.isEmpty()) {
+            return new ByteArrayResource(conteudo.get(0));
+        }
+
+        // Anexos antigos, gravados em disco antes da tabela documento_conteudo.
+        Path antigo = Paths.get(anexo.getUrlArquivo());
+        if (Files.isReadable(antigo)) {
+            return new FileSystemResource(antigo);
+        }
+        throw new RecursoNaoEncontradoException("Arquivo não encontrado no servidor. Solicite o reenvio do documento.");
     }
 
     private String detectarMimeReal(MultipartFile file) {

@@ -20,7 +20,7 @@ import { AuthService } from './core/services/auth.service';
             <a routerLink="/dashboard" routerLinkActive="active"><span class="nav-icon">▦</span> Visão Geral</a>
             <a routerLink="/fila" routerLinkActive="active"><span class="nav-icon">☷</span> Fila</a>
             @if (auth.hasRole(['PROFISSIONAL_SAUDE','ADMIN','GESTOR'])) {
-              <a routerLink="/fila" [queryParams]="{view:'documentos'}"><span class="nav-icon">▤</span> Conferência Documental</a>
+              <a routerLink="/conferencia" routerLinkActive="active"><span class="nav-icon">▤</span> Conferência Documental</a>
             }
             @if (auth.hasRole(['RECEPCAO_ACS','PROFISSIONAL_SAUDE','ADMIN','GESTOR'])) {
               <a routerLink="/pre-triagem-assistida" routerLinkActive="active"><span class="nav-icon">＋</span> Pré-triagem assistida</a>
