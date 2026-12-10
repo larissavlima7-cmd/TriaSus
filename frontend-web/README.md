@@ -6,7 +6,7 @@ Frontend Angular para apoiar a pré-triagem, a conferência documental e a organ
 
 - Node.js 20.19+, 22.12+ ou 24+
 - npm
-- Backend Spring Boot iniciado em `http://localhost:8080`
+- Backend Spring Boot iniciado em `http://localhost:8081`
 - `JWT_SECRET` configurado no terminal do backend
 
 ## Executar no VS Code (Windows / PowerShell)
@@ -34,7 +34,7 @@ npm run build
 A URL-base está em `src/environments/environment.ts`:
 
 ```ts
-apiUrl: 'http://localhost:8080/api'
+apiUrl: 'http://localhost:8081/api'
 ```
 
 O interceptor envia `Authorization: Bearer <token>` automaticamente. O login está configurado para `POST /api/auth/profissional` e o dashboard para `GET /api/ubs/dashboard`.

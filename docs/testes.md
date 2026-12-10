@@ -70,6 +70,22 @@ Feita em 10/12/2026 na máquina local, com um banco temporário carregado do dum
 | Tela “Conferência Documental” | Navegador | ✅ Listou o pedido enviado |
 | Botão “Visualizar” | Navegador | ✅ Pré-visualização abriu, sem erros no console |
 
+### Funções novas (commit `763a2b4`)
+
+Feita em 10/12/2026 na máquina local, com banco temporário e dados de teste. A compilação do backend (com os 4 testes), `flutter analyze`, `flutter test` (19 de 19 e 20 de 20) e `npm run build` passaram.
+
+| Verificação | Como | Resultado |
+|---|---|:-:|
+| Recepção não abre pedido, documento nem sinais vitais | Chamadas à API | ✅ Recusado (403) |
+| Depois de liberado, não aceita novo envio nem troca de documento | Chamadas à API | ✅ Recusado (422) |
+| Histórico de situações com data e hora | API, painel e app | ✅ |
+| Perguntas por especialidade e histórico de saúde | Painel e app, no navegador | ✅ |
+| Documento devolvido, motivo e aviso no sino | App, no navegador | ✅ |
+| Reenvio do documento devolvido | App, no navegador, com imagem PNG | ✅ Voltou para conferência |
+| Alto contraste e tamanho da fonte | Painel e app, no navegador | ✅ |
+
+Não foi testado em celular Android. No site publicado, o fluxo completo não foi percorrido.
+
 ## 4. Roteiro manual
 
 Para repetir o fluxo principal depois de uma mudança. Os acessos de teste estão no [INSTALL.md](../INSTALL.md#7-acessos-de-teste).
