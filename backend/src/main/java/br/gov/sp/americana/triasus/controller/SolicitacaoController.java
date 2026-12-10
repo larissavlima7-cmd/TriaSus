@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -55,6 +56,7 @@ public class SolicitacaoController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('CIDADAO', 'PROFISSIONAL_SAUDE')")
     public ResponseEntity<SolicitacaoDetalheDTO> buscarPorId(
             @PathVariable Integer id,
             UsuarioAutenticado autenticado,

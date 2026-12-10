@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { DashboardData } from '../../core/models';
 
+import { AuthService } from '../../core/services/auth.service';
 import { RotuloPipe } from '../../core/rotulos.pipe';
 import { DatePipe } from '@angular/common';
 
@@ -39,7 +40,7 @@ import { DatePipe } from '@angular/common';
           @if ((data.recentes ?? []).length) {
             <div class="recent-list">
               @for (item of data.recentes ?? []; track item.id) {
-                <a class="recent-item" [routerLink]="['/conferencia', item.id]"><span class="recent-avatar">{{ item.paciente.charAt(0) }}</span><span class="recent-info"><b>{{ item.paciente }}</b><small>{{ item.especialidade }} · {{ (item.data | date: 'dd/MM/yyyy HH:mm') || 'Data não informada' }}</small></span><span class="status-pill" [class]="statusClass(item.status)">{{ item.status | rotulo }}</span></a>
+                <a class="recent-item" [routerLink]="clinico ? ['/conferencia', item.id] : ['/fila']"><span class="recent-avatar">{{ item.paciente.charAt(0) }}</span><span class="recent-info"><b>{{ item.paciente }}</b><small>{{ item.especialidade }} · {{ (item.data | date: 'dd/MM/yyyy HH:mm') || 'Data não informada' }}</small></span><span class="status-pill" [class]="statusClass(item.status)">{{ item.status | rotulo }}</span></a>
               }
             </div>
           } @else { <div class="empty-state">Nenhuma solicitação recente retornada pela API.</div> }
@@ -57,6 +58,7 @@ import { DatePipe } from '@angular/common';
 })
 export class DashboardComponent implements OnInit {
   private readonly api = inject(ApiService);
+  readonly clinico = inject(AuthService).hasRole(['PROFISSIONAL_SAUDE', 'ADMIN', 'GESTOR']);
   data: DashboardData | null = null;
   loading = true;
   error = '';

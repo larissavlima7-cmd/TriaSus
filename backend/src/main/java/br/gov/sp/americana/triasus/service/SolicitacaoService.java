@@ -157,8 +157,11 @@ public class SolicitacaoService {
 
         List<LinhaTempoEventoDTO> linhaDoTempo = new ArrayList<>();
         linhaDoTempo.add(new LinhaTempoEventoDTO("RASCUNHO", "Solicitação criada", s.getDataSolicitacao()));
-        if (s.getStatus() != SolicitacaoStatus.RASCUNHO) {
-            linhaDoTempo.add(new LinhaTempoEventoDTO(s.getStatus().name(), "Situação atualizada para " + s.getStatus().name(), LocalDateTime.now()));
+        auditoriaService.historico(s.getId()).forEach(evento ->
+                linhaDoTempo.add(new LinhaTempoEventoDTO(evento.getAcao(), evento.getDetalhes(), evento.getDataHora())));
+        // Solicitações anteriores ao histórico: mostra a situação atual sem inventar a data.
+        if (linhaDoTempo.size() == 1 && s.getStatus() != SolicitacaoStatus.RASCUNHO) {
+            linhaDoTempo.add(new LinhaTempoEventoDTO(s.getStatus().name(), "Situação atual", null));
         }
 
         return new SolicitacaoDetalheDTO(
@@ -195,6 +198,13 @@ public class SolicitacaoService {
 
         validarAcesso(s, autenticado, ipOrigem, "POST /api/solicitacoes/" + id + "/enviar");
 
+        if (s.getStatus() == SolicitacaoStatus.APTO_REGULACAO) {
+            throw new RegraNegocioException("Esta solicitação já foi liberada para regulação e não pode ser reenviada.");
+        }
+        if (s.getStatus() == SolicitacaoStatus.EM_CONFERENCIA_UBS) {
+            return buscarDetalhe(id, autenticado, ipOrigem);
+        }
+
         List<ChecklistProtocolo> itensObrigatorios = checklistProtocoloRepository.findByEspecialidadeId(s.getEspecialidade().getId()).stream()
                 .filter(ChecklistProtocolo::getObrigatorio)
                 .toList();
@@ -216,6 +226,8 @@ public class SolicitacaoService {
 
         s.setStatus(SolicitacaoStatus.EM_CONFERENCIA_UBS);
         solicitacaoRepository.save(s);
+        auditoriaService.registrarHistorico(autenticado.getUsuarioId(), id,
+                s.getStatus().name(), "Enviada para conferência da UBS", ipOrigem);
 
         return buscarDetalhe(id, autenticado, ipOrigem);
     }

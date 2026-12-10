@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class AuditoriaService {
@@ -19,6 +20,29 @@ public class AuditoriaService {
     public AuditoriaService(LogAuditoriaRepository logAuditoriaRepository, UsuarioRepository usuarioRepository) {
         this.logAuditoriaRepository = logAuditoriaRepository;
         this.usuarioRepository = usuarioRepository;
+    }
+
+    private static final String HISTORICO = "historico_solicitacao";
+
+    /** Grava uma mudança de situação na mesma transação da operação, para a linha do tempo. */
+    @Transactional
+    public void registrarHistorico(Integer usuarioId, Integer solicitacaoId, String status, String descricao, String ipOrigem) {
+        LogAuditoria evento = new LogAuditoria();
+        if (usuarioId != null) {
+            evento.setUsuario(usuarioRepository.findById(usuarioId).orElse(null));
+        }
+        evento.setAcao(status);
+        evento.setEntidadeAfetada(HISTORICO);
+        evento.setRegistroId(solicitacaoId);
+        evento.setDetalhes(descricao);
+        evento.setIpOrigem(ipOrigem);
+        evento.setDataHora(LocalDateTime.now());
+        logAuditoriaRepository.save(evento);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LogAuditoria> historico(Integer solicitacaoId) {
+        return logAuditoriaRepository.findByEntidadeAfetadaAndRegistroIdOrderByDataHoraAscIdAsc(HISTORICO, solicitacaoId);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

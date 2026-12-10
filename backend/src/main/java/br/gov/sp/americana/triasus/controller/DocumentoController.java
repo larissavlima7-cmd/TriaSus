@@ -9,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -33,7 +34,20 @@ public class DocumentoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(resumo);
     }
 
+    @DeleteMapping("/api/solicitacoes/{id}/documentos/{documentoId}")
+    public ResponseEntity<Void> removerDocumento(
+            @PathVariable Integer id,
+            @PathVariable Integer documentoId,
+            UsuarioAutenticado autenticado,
+            HttpServletRequest request
+    ) {
+        documentoService.removerDocumento(id, documentoId, autenticado, obterIp(request));
+        return ResponseEntity.noContent().build();
+    }
+
+    // RNF02: a recepção anexa documentos, mas não abre o conteúdo clínico.
     @GetMapping("/api/documentos/{id}")
+    @PreAuthorize("hasAnyRole('CIDADAO', 'PROFISSIONAL_SAUDE')")
     public ResponseEntity<Resource> downloadDocumento(
             @PathVariable Integer id,
             UsuarioAutenticado autenticado,

@@ -21,7 +21,7 @@ import { RotuloPipe } from '../../core/rotulos.pipe';
             <div class="panel-heading"><div><h2>Dados do paciente</h2><p>Informações vinculadas ao encaminhamento</p></div></div>
             <div class="patient-summary"><div class="patient-avatar">{{ item.paciente.charAt(0) }}</div><div><h3>{{ item.paciente }}</h3><span>{{ item.cpf || 'CPF não informado' }}</span></div></div>
             <div class="detail-grid"><div><small>Especialidade</small><b>{{ item.especialidade }}</b></div><div><small>Protocolo</small><b>{{ item.protocolo || '—' }}</b></div><div><small>Cartão SUS (CNS)</small><b>{{ item.cartaoSus || 'Não informado' }}</b></div><div><small>Data da solicitação</small><b>{{ (item.data | date: 'dd/MM/yyyy HH:mm') || '—' }}</b></div><div><small>Status atual</small><b>{{ item.status | rotulo }}</b></div><div><small>Registrado por</small><b>{{ item.criadaPor || '—' }}</b></div></div>
-            <div class="complaint"><small>Queixa relatada</small><p>{{ item.queixa || 'Não informada pela API.' }}</p>@if (item.tempoEvolucao) { <small>Tempo de evolução: {{ item.tempoEvolucao }}</small> }</div>
+            <div class="complaint"><small>Queixa relatada</small><p style="white-space:pre-line">{{ item.queixa || 'Não informada.' }}</p>@if (item.tempoEvolucao) { <small>Tempo de evolução: {{ item.tempoEvolucao }}</small> }</div>
           </section>
           <section class="panel">
             <div class="panel-heading"><div><h2>Sinais vitais do acolhimento</h2><p>Preenchimento pela equipe durante aferição presencial na UBS</p></div><span class="status-pill status-review">Acolhimento UBS</span></div>

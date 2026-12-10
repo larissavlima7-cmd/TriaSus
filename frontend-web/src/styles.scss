@@ -258,3 +258,11 @@ td b, .table-sub { display: block; }
   .step { font-size: 9px; }
   .accessibility-tag { align-self: flex-start; }
 }
+
+/* Alto contraste (RNF03): escurece os tons médios e reforça as bordas. */
+html.alto-contraste { filter: url(#alto-contraste); }
+html.alto-contraste .panel,
+html.alto-contraste .btn,
+html.alto-contraste input,
+html.alto-contraste select,
+html.alto-contraste textarea { border-color: #1f2937 !important; }

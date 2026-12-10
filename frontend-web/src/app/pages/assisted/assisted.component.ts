@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
+import { montarQueixa, PERGUNTAS_ESPECIALIDADE, PERGUNTAS_HISTORICO } from '../../core/perguntas';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -57,9 +58,16 @@ import { environment } from '../../../environments/environment';
         <div class="step-actions"><span></span><button class="btn btn-primary" (click)="next()" [disabled]="!patient.nome.trim() || !patient.documento.trim() || !patient.nascimento || !patient.telefone.trim() || (demoContactVerification ? !demoContactVerified : !patient.contatoValidado)">Continuar →</button></div>
       } @else if (step === 2) {
         <div class="panel-heading"><div><h2>Dados da solicitação</h2><p>Registre a especialidade e a queixa relatada pelo cidadão.</p></div></div>
-        <label>Especialidade<select [(ngModel)]="request.especialidadeId"><option [ngValue]="null">Selecione a especialidade</option><option [ngValue]="1">Ortopedia</option><option [ngValue]="2">Gastroenterologia</option></select></label>
-        <label>Queixa principal<textarea [(ngModel)]="request.queixa" rows="4" placeholder="Descreva, com as palavras do cidadão, o motivo do encaminhamento."></textarea></label>
+        <label>Especialidade<select [(ngModel)]="request.especialidadeId" (ngModelChange)="respostas = {}"><option [ngValue]="null">Selecione a especialidade</option><option [ngValue]="1">Ortopedia</option><option [ngValue]="2">Gastroenterologia</option></select></label>
+        <label>Queixa principal<textarea [(ngModel)]="request.queixa" rows="4" maxlength="1000" placeholder="Descreva, com as palavras do cidadão, o motivo do encaminhamento."></textarea></label>
         <label>Tempo de evolução dos sintomas<input [(ngModel)]="request.tempo" placeholder="Ex.: há aproximadamente 2 meses"></label>
+        @for (pergunta of perguntasEspecialidade; track pergunta.id) {
+          <label>{{ pergunta.texto }}<select [(ngModel)]="respostas[pergunta.id]"><option value="">Não informado</option>@for (opcao of pergunta.opcoes; track opcao) { <option [value]="opcao">{{ opcao }}</option> }</select></label>
+        }
+        <h3>Histórico de saúde (opcional)</h3>
+        @for (pergunta of historico; track pergunta.id) {
+          <label>{{ pergunta.texto }}<input [(ngModel)]="respostas[pergunta.id]" maxlength="120"></label>
+        }
         <div class="alert alert-info">Este formulário organiza informações relatadas. Não realiza diagnóstico nem classificação de risco.</div>
         <div class="step-actions"><button class="btn btn-outline" (click)="step = 1">← Voltar</button><button class="btn btn-primary" (click)="next()" [disabled]="!request.especialidadeId || request.queixa.trim().length < 5">Continuar →</button></div>
       } @else {
@@ -79,6 +87,8 @@ import { environment } from '../../../environments/environment';
 export class AssistedComponent {
   private readonly api = inject(ApiService);
   readonly demoContactVerification = environment.demoContactVerification;
+  readonly historico = PERGUNTAS_HISTORICO;
+  respostas: Record<string, string> = {};
   step = 1; searching = false; saving = false; error = ''; notice = ''; foundMessage = '';
   demoCode = ''; demoCodeError = ''; demoContactVerified = false; demoPreviewComplete = false;
   searchTerm = '';
@@ -86,6 +96,10 @@ export class AssistedComponent {
   request: { especialidadeId: number | null; queixa: string; tempo: string } = { especialidadeId: null, queixa: '', tempo: '' };
   checklist: Array<{ id: number; nomeDocumento: string; descricaoOrientacao: string; obrigatorio: boolean }> = [];
   selectedFiles: Array<{ file: File; itemChecklistId: number | null }> = [];
+
+  get perguntasEspecialidade() {
+    return PERGUNTAS_ESPECIALIDADE[this.request.especialidadeId ?? 0] ?? [];
+  }
 
   get canSubmit(): boolean {
     const selectedIds = new Set(this.selectedFiles.map(entry => entry.itemChecklistId).filter((id): id is number => id !== null));
@@ -165,14 +179,14 @@ export class AssistedComponent {
     }
     const body = new FormData();
     body.append('paciente', new Blob([JSON.stringify(this.patient)], { type: 'application/json' }));
-    body.append('solicitacao', new Blob([JSON.stringify(this.request)], { type: 'application/json' }));
+    body.append('solicitacao', new Blob([JSON.stringify({ ...this.request, queixa: montarQueixa(this.request.queixa, this.request.especialidadeId!, this.respostas) })], { type: 'application/json' }));
     this.selectedFiles.forEach(entry => { body.append('documentos', entry.file); body.append('itemChecklistIds', String(entry.itemChecklistId)); });
     this.saving = true; this.error = '';
     this.api.criarPreTriagem(body).subscribe({
       next: () => {
         this.saving = false; this.notice = 'Pré-triagem enviada para conferência da UBS.'; this.step = 1;
         this.patient = { nome: '', documento: '', nascimento: '', telefone: '', contatoValidado: false };
-        this.request = { especialidadeId: null, queixa: '', tempo: '' }; this.checklist = []; this.selectedFiles = [];
+        this.request = { especialidadeId: null, queixa: '', tempo: '' }; this.checklist = []; this.selectedFiles = []; this.respostas = {};
       },
       error: err => { this.saving = false; this.error = err.error?.mensagem ?? 'Não foi possível concluir a pré-triagem assistida.'; }
     });

@@ -2,11 +2,12 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { RotuloPipe } from './core/rotulos.pipe';
+import { AcessibilidadeComponent } from './core/acessibilidade.component';
 
 @Component({
   selector: 'tria-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, RotuloPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, RotuloPipe, AcessibilidadeComponent],
   template: `
     @if (auth.isAuthenticated) {
       <div class="app-shell">
@@ -36,6 +37,7 @@ import { RotuloPipe } from './core/rotulos.pipe';
           <header class="topbar">
             <div class="mobile-brand">TRIA SUS <span>Americana</span></div>
             <div class="topbar-spacer"></div>
+            <tria-acessibilidade style="margin-right:16px;" />
             <div class="top-user">
               <div class="avatar">{{ initials }}</div>
               <div class="user-info"><strong>{{ auth.user?.nome || 'Profissional' }}</strong><small>{{ (auth.user?.perfil | rotulo) || 'Equipe UBS' }}</small></div>
@@ -46,6 +48,7 @@ import { RotuloPipe } from './core/rotulos.pipe';
         </main>
       </div>
     } @else {
+      <tria-acessibilidade style="position:fixed;top:16px;right:16px;z-index:10;" />
       <router-outlet />
     }
   `

@@ -51,6 +51,55 @@ class _InicioScreenState extends State<InicioScreen> {
     });
   }
 
+  /// Avisos do canal online (RF06): pedidos devolvidos pela UBS.
+  Future<void> _mostrarNotificacoes() async {
+    try {
+      final lista = await context.read<ISolicitacaoService>().getMinhasSolicitacoes();
+      if (!mounted) return;
+      final pendentes =
+          lista.where((s) => s.status == 'PENDENCIA_DOCUMENTAL').toList();
+      if (pendentes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nenhuma nova notificação no momento.')),
+        );
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Avisos da UBS'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final s in pendentes)
+                  ListTile(
+                    leading: const Icon(Icons.error_outline_rounded),
+                    title: const Text('Um documento precisa ser reenviado'),
+                    subtitle: Text('Protocolo ${s.protocolo}'),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      context.push('/acompanhamento/${s.id}');
+                    },
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Fechar'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   Widget _buildStatusBadge(String status, String descricao) {
     Color bgColor;
     Color textColor;
@@ -306,6 +355,8 @@ class _InicioScreenState extends State<InicioScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF1E293B),
+        // O tema usa ícones brancos; na barra branca eles precisam ser escuros.
+        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
         elevation: 0,
         titleSpacing: 16,
         title: Row(
@@ -337,12 +388,13 @@ class _InicioScreenState extends State<InicioScreen> {
           IconButton(
             tooltip: 'Notificações',
             icon: const Icon(Icons.notifications_none_rounded, size: 26),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('Nenhuma nova notificação no momento.')),
-              );
-            },
+            onPressed: _mostrarNotificacoes,
+          ),
+          IconButton(
+            tooltip: 'Alto contraste',
+            icon: const Icon(Icons.contrast, size: 26),
+            onPressed: () =>
+                context.read<FontScaleNotifier>().alternarContraste(),
           ),
           IconButton(
             tooltip: 'Meu Perfil',

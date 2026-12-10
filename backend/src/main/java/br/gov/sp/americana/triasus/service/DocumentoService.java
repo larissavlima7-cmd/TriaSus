@@ -75,6 +75,8 @@ public class DocumentoService {
 
         solicitacaoService.validarAcesso(solicitacao, autenticado, ipOrigem, "POST /api/solicitacoes/" + solicitacaoId + "/documentos");
 
+        exigirNaoLiberada(solicitacao);
+
         ChecklistProtocolo itemChecklist = checklistProtocoloRepository.findById(itemChecklistId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Item de checklist não encontrado."));
 
@@ -139,9 +141,14 @@ public class DocumentoService {
                         + "ON CONFLICT (documento_id) DO UPDATE SET conteudo = EXCLUDED.conteudo",
                 anexo.getId(), conteudo);
 
-        if (solicitacao.getStatus() == SolicitacaoStatus.PENDENCIA_DOCUMENTAL) {
+        // Só volta para a UBS quando não resta nenhum documento rejeitado.
+        if (solicitacao.getStatus() == SolicitacaoStatus.PENDENCIA_DOCUMENTAL
+                && documentoAnexoRepository.findBySolicitacaoId(solicitacaoId).stream()
+                        .noneMatch(a -> a.getStatusValidacao() == StatusValidacao.REJEITADO)) {
             solicitacao.setStatus(SolicitacaoStatus.EM_CONFERENCIA_UBS);
             solicitacaoRepository.save(solicitacao);
+            auditoriaService.registrarHistorico(autenticado.getUsuarioId(), solicitacaoId, solicitacao.getStatus().name(),
+                    "Documento reenviado: " + itemChecklist.getNomeDocumento(), ipOrigem);
         }
 
         return new DocumentoAnexoResumoDTO(
@@ -155,6 +162,26 @@ public class DocumentoService {
                 anexo.getMotivoRejeicao(),
                 anexo.getEnviadoEm()
         );
+    }
+
+    @Transactional
+    public void removerDocumento(Integer solicitacaoId, Integer documentoId, UsuarioAutenticado autenticado, String ipOrigem) {
+        DocumentoAnexo anexo = documentoAnexoRepository.findById(documentoId)
+                .filter(a -> a.getSolicitacao().getId().equals(solicitacaoId))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Documento não encontrado."));
+        Solicitacao solicitacao = anexo.getSolicitacao();
+        solicitacaoService.validarAcesso(solicitacao, autenticado, ipOrigem,
+                "DELETE /api/solicitacoes/" + solicitacaoId + "/documentos/" + documentoId);
+        if (solicitacao.getStatus() != SolicitacaoStatus.RASCUNHO) {
+            throw new RegraNegocioException("Só é possível remover documentos antes do envio para a UBS.");
+        }
+        documentoAnexoRepository.delete(anexo);
+    }
+
+    private void exigirNaoLiberada(Solicitacao solicitacao) {
+        if (solicitacao.getStatus() == SolicitacaoStatus.APTO_REGULACAO) {
+            throw new RegraNegocioException("Solicitação já liberada para regulação: os documentos não podem ser alterados.");
+        }
     }
 
     @Transactional(readOnly = true)

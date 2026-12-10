@@ -138,6 +138,7 @@ class DocumentoAnexoModel {
   final int id;
   final int itemChecklistId;
   final String nomeArquivoOriginal;
+  final String? nomeDocumento;
   final String? urlArquivo;
   final String? statusValidacao; // PENDENTE, VALIDO, REJEITADO
   final String? motivoRejeicao;
@@ -147,6 +148,7 @@ class DocumentoAnexoModel {
     required this.id,
     required this.itemChecklistId,
     required this.nomeArquivoOriginal,
+    this.nomeDocumento,
     this.urlArquivo,
     this.statusValidacao,
     this.motivoRejeicao,
@@ -158,6 +160,7 @@ class DocumentoAnexoModel {
       id: json['id'] ?? 0,
       itemChecklistId: json['itemChecklistId'] ?? 0,
       nomeArquivoOriginal: json['nomeArquivoOriginal'] ?? '',
+      nomeDocumento: json['nomeDocumento'],
       urlArquivo: json['urlArquivo'],
       statusValidacao: json['statusValidacao'] ?? 'PENDENTE',
       motivoRejeicao: json['motivoRejeicao'],
@@ -182,11 +185,29 @@ class LinhaTempoEventoModel {
   factory LinhaTempoEventoModel.fromJson(Map<String, dynamic> json) {
     return LinhaTempoEventoModel(
       status: json['status'] ?? '',
-      titulo: json['titulo'] ?? json['status'] ?? '',
+      titulo: json['titulo'] ?? _tituloDoStatus(json['status'] ?? ''),
       descricao: json['descricao'],
-      dataHora: json['dataHora'] ?? '',
+      dataHora: _formatarDataHora(json['dataHora'] ?? ''),
     );
   }
+}
+
+String _tituloDoStatus(String status) {
+  const titulos = {
+    'RASCUNHO': 'Rascunho',
+    'EM_CONFERENCIA_UBS': 'Em conferência na UBS',
+    'PENDENCIA_DOCUMENTAL': 'Pendência de documento',
+    'APTO_REGULACAO': 'Apto para regulação',
+  };
+  return titulos[status] ?? status;
+}
+
+/// Converte a data da API (ISO) para dd/MM/aaaa HH:mm; outros textos ficam como estão.
+String _formatarDataHora(String valor) {
+  final d = DateTime.tryParse(valor);
+  if (d == null) return valor;
+  String dois(int n) => n.toString().padLeft(2, '0');
+  return '${dois(d.day)}/${dois(d.month)}/${d.year} ${dois(d.hour)}:${dois(d.minute)}';
 }
 
 class SolicitacaoModel {
@@ -245,7 +266,8 @@ class SolicitacaoModel {
       tempoEvolucao: json['tempoEvolucao'] ?? '',
       observacaoProfissional: json['observacaoProfissional'],
       documentos:
-          (json['documentos'] as List<dynamic>?)
+          // A API envia "anexos"; "documentos" é o formato antigo.
+          ((json['anexos'] ?? json['documentos']) as List<dynamic>?)
               ?.map(
                 (e) => DocumentoAnexoModel.fromJson(e as Map<String, dynamic>),
               )

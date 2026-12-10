@@ -310,3 +310,12 @@ Esta documentação descreve todos os endpoints reais implementados no backend d
     "solicitacoesRecentes": [ ... ]
   }
   ```
+
+---
+
+## Regras adicionais
+
+- **Perfil Recepção/ACS (RNF02):** pode ver a fila, cadastrar e anexar documentos, mas não abre o detalhe da solicitação, o conteúdo dos documentos nem os sinais vitais (`403`).
+- **Remover anexo:** `DELETE /api/solicitacoes/{id}/documentos/{documentoId}`, somente com a solicitação em `RASCUNHO` (`204`).
+- **Solicitação liberada:** em `APTO_REGULACAO`, não é possível reenviar nem trocar documentos (`422`).
+- **Linha do tempo (RF08):** cada mudança de situação é gravada em `log_auditoria`, com `entidade_afetada = 'historico_solicitacao'`.

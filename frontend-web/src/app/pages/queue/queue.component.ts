@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { Solicitacao } from '../../core/models';
 import { RotuloPipe } from '../../core/rotulos.pipe';
 
@@ -10,7 +11,7 @@ import { RotuloPipe } from '../../core/rotulos.pipe';
   standalone: true,
   imports: [FormsModule, RouterLink, DatePipe, RotuloPipe],
   template: `
-    <div class="page-heading"><div><span class="eyebrow">GESTÃO DE ENCAMINHAMENTOS</span><h1>Fila de solicitações</h1><p>Consulte e acompanhe os pedidos recebidos pela unidade.</p></div><button class="btn btn-outline" (click)="exportar()" [disabled]="exporting">⇩ {{ exporting ? 'Preparando...' : 'Exportar JSON' }}</button></div>
+    <div class="page-heading"><div><span class="eyebrow">GESTÃO DE ENCAMINHAMENTOS</span><h1>Fila de solicitações</h1><p>Consulte e acompanhe os pedidos recebidos pela unidade.</p></div>@if (clinico) { <button class="btn btn-outline" (click)="exportar()" [disabled]="exporting">⇩ {{ exporting ? 'Preparando...' : 'Exportar JSON' }}</button> }</div>
     <section class="panel filters-panel">
       <div class="filter-heading"><b>Filtros</b><button class="text-button" (click)="limpar()">Limpar filtros</button></div>
       <div class="filters-grid">
@@ -28,7 +29,7 @@ import { RotuloPipe } from '../../core/rotulos.pipe';
       @else if (rows.length) {
         <div class="table-scroll"><table><thead><tr><th>Paciente</th><th>Especialidade</th><th>Data</th><th>Status documental</th><th>Prioridade oficial</th><th></th></tr></thead><tbody>
           @for (row of rows; track row.id) {
-            <tr><td><b>{{ row.paciente }}</b><small class="table-sub">{{ row.protocolo || 'Sem protocolo' }}</small></td><td>{{ row.especialidade }}</td><td>{{ (row.data | date: 'dd/MM/yyyy HH:mm') || '—' }}</td><td><span class="status-pill" [class]="statusClass(row.status)">{{ row.status | rotulo }}</span></td><td>{{ (row.prioridade | rotulo) || 'Não definida' }}</td><td><a class="table-action" [routerLink]="['/conferencia', row.id]" aria-label="Abrir solicitação">Abrir →</a></td></tr>
+            <tr><td><b>{{ row.paciente }}</b><small class="table-sub">{{ row.protocolo || 'Sem protocolo' }}</small></td><td>{{ row.especialidade }}</td><td>{{ (row.data | date: 'dd/MM/yyyy HH:mm') || '—' }}</td><td><span class="status-pill" [class]="statusClass(row.status)">{{ row.status | rotulo }}</span></td><td>{{ (row.prioridade | rotulo) || 'Não definida' }}</td><td>@if (clinico) { <a class="table-action" [routerLink]="['/conferencia', row.id]" aria-label="Abrir solicitação">Abrir →</a> }</td></tr>
           }
         </tbody></table></div>
         <div class="pagination"><span>Exibindo página {{ page + 1 }}</span><div><button class="btn btn-small btn-outline" (click)="changePage(-1)" [disabled]="page === 0">Anterior</button><button class="btn btn-small btn-outline" (click)="changePage(1)" [disabled]="rows.length < size">Próxima</button></div></div>
@@ -38,6 +39,7 @@ import { RotuloPipe } from '../../core/rotulos.pipe';
 })
 export class QueueComponent implements OnInit {
   private readonly api = inject(ApiService);
+  readonly clinico = inject(AuthService).hasRole(['PROFISSIONAL_SAUDE', 'ADMIN', 'GESTOR']);
   rows: Solicitacao[] = [];
   especialidade = ''; status = ''; prioridade = '';
   page = 0; size = 10; loading = false; exporting = false; error = ''; message = '';

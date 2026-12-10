@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'storage.dart';
 
 /// Notifier para gerenciar a escala global de fonte do app (Acessibilidade RNF03)
 /// Permite alternar entre os níveis: 1.0 (Normal), 1.15 (Médio), 1.3 (Grande) e 1.5 (Muito Grande)
@@ -9,18 +11,37 @@ class FontScaleNotifier extends ChangeNotifier {
 
   double get scale => _currentScale;
 
+  bool _altoContraste = false;
+
+  bool get altoContraste => _altoContraste;
+
+  void alternarContraste() {
+    _altoContraste = !_altoContraste;
+    notifyListeners();
+    AppStorage.saveAltoContraste(_altoContraste).catchError((_) {});
+  }
+
   FontScaleNotifier() {
     _loadScale();
   }
 
-  void _loadScale() {
-    _currentScale = 1.0;
+  Future<void> _loadScale() async {
+    try {
+      final escala = await AppStorage.getFontScale();
+      final contraste = await AppStorage.getAltoContraste();
+      if (availableScales.contains(escala)) _currentScale = escala;
+      _altoContraste = contraste;
+      notifyListeners();
+    } catch (_) {
+      // Sem armazenamento disponível (ex.: testes): mantém o padrão.
+    }
   }
 
   void setScale(double newScale) {
     if (availableScales.contains(newScale) && _currentScale != newScale) {
       _currentScale = newScale;
       notifyListeners();
+      AppStorage.saveFontScale(newScale).catchError((_) {});
     }
   }
 
@@ -30,6 +51,7 @@ class FontScaleNotifier extends ChangeNotifier {
     int nextIndex = (currentIndex + 1) % availableScales.length;
     _currentScale = availableScales[nextIndex];
     notifyListeners();
+    AppStorage.saveFontScale(_currentScale).catchError((_) {});
   }
 
   String get currentScaleLabel {
@@ -47,6 +69,7 @@ class FontScaleActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cor = IconTheme.of(context).color ?? Colors.white;
     return Semantics(
       label: 'Controle de tamanho da fonte',
       hint: 'Altera o tamanho do texto do aplicativo para melhorar a leitura',
@@ -56,23 +79,23 @@ class FontScaleActionButton extends StatelessWidget {
         icon: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: Colors.white.withAlpha(51),
+            color: cor.withAlpha(30),
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.white70),
+            border: Border.all(color: cor.withAlpha(180)),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'A+',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: cor,
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),
               ),
-              SizedBox(width: 4),
-              Icon(Icons.format_size, size: 18, color: Colors.white),
+              const SizedBox(width: 4),
+              Icon(Icons.format_size, size: 18, color: cor),
             ],
           ),
         ),
@@ -83,8 +106,9 @@ class FontScaleActionButton extends StatelessWidget {
     );
   }
 
-  void _showScaleDialog(BuildContext context) {
-    showDialog(
+  Future<void> _showScaleDialog(BuildContext context) async {
+    final notifier = context.read<FontScaleNotifier>();
+    final escolhida = await showDialog<double>(
       context: context,
       builder: (ctx) {
         return AlertDialog(
@@ -102,7 +126,17 @@ class FontScaleActionButton extends StatelessWidget {
                   Navigator.of(ctx).pop(scale);
                 },
               );
-            }).toList(),
+            }).toList()
+              ..add(ListTile(
+                leading: const Icon(Icons.contrast),
+                title: Text(notifier.altoContraste
+                    ? 'Desligar alto contraste'
+                    : 'Ligar alto contraste'),
+                onTap: () {
+                  notifier.alternarContraste();
+                  Navigator.of(ctx).pop();
+                },
+              )),
           ),
           actions: [
             TextButton(
@@ -113,6 +147,7 @@ class FontScaleActionButton extends StatelessWidget {
         );
       },
     );
+    if (escolhida != null) notifier.setScale(escolhida);
   }
 
   String _labelForScale(double scale) {

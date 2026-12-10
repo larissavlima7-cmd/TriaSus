@@ -6,6 +6,7 @@ import '../../core/font_scale.dart';
 import '../../models/models.dart';
 import '../../services/especialidade_service.dart';
 import '../../services/solicitacao_service.dart';
+import 'perguntas.dart';
 
 enum MotivoEncaminhamento {
   consultaEspecialista,
@@ -43,6 +44,7 @@ class _PreTriagemScreenState extends State<PreTriagemScreen> {
   // Passo 3: Queixa principal
   final _queixaController = TextEditingController();
   final int _maxCharsQueixa = 500;
+  final Map<String, String> _respostas = {};
 
   // Passo 4: Tempo de evolução
   TempoEvolucaoOpcao _tempoEvolucao = TempoEvolucaoOpcao.menosDe1Semana;
@@ -222,7 +224,8 @@ class _PreTriagemScreenState extends State<PreTriagemScreen> {
 
       final nova = await context.read<ISolicitacaoService>().criarSolicitacao(
             especialidadeId: _especialidadeSelecionadaId!,
-            queixaRelatada: _queixaController.text.trim(),
+            queixaRelatada: montarQueixa(_queixaController.text,
+                _especialidadeSelecionadaNome, _respostas),
             tempoEvolucao: _tempoEvolucaoTexto,
             sinaisDomiciliares: sinais,
           );
@@ -249,6 +252,8 @@ class _PreTriagemScreenState extends State<PreTriagemScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF1E293B),
+        // O tema usa ícones brancos; na barra branca eles precisam ser escuros.
+        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
         elevation: 0,
         titleSpacing: 0,
         leading: IconButton(
@@ -643,6 +648,7 @@ class _PreTriagemScreenState extends State<PreTriagemScreen> {
                   if (val != null) {
                     final item = _especialidades.firstWhere((e) => e.id == val);
                     setState(() {
+                      if (_especialidadeSelecionadaId != val) _respostas.clear();
                       _especialidadeSelecionadaId = val;
                       _especialidadeSelecionadaNome = item.nome;
                     });
@@ -681,6 +687,11 @@ class _PreTriagemScreenState extends State<PreTriagemScreen> {
             border: OutlineInputBorder(),
           ),
           onChanged: (_) => setState(() {}),
+        ),
+        PerguntasAdicionais(
+          especialidade: _especialidadeSelecionadaNome,
+          respostas: _respostas,
+          onChanged: () => setState(() {}),
         ),
         const SizedBox(height: 12),
         // Aviso fixo obrigatório
@@ -860,7 +871,10 @@ class _PreTriagemScreenState extends State<PreTriagemScreen> {
             _buildResumoRow('Motivo:', _motivoTexto),
             _buildResumoRow('Especialidade:', _especialidadeSelecionadaNome),
             _buildResumoRow('Evolução:', _tempoEvolucaoTexto),
-            _buildResumoRow('Sintomas informados:', _queixaController.text),
+            _buildResumoRow(
+                'Sintomas informados:',
+                montarQueixa(_queixaController.text,
+                    _especialidadeSelecionadaNome, _respostas)),
             if (_paController.text.isNotEmpty ||
                 _tempController.text.isNotEmpty ||
                 _glicemiaController.text.isNotEmpty ||

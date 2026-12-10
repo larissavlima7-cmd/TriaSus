@@ -50,6 +50,14 @@ class AppStorage {
     return 1.0;
   }
 
+  static Future<void> saveAltoContraste(bool ligado) async {
+    await _storage.write(key: 'triasus_alto_contraste', value: '$ligado');
+  }
+
+  static Future<bool> getAltoContraste() async {
+    return await _storage.read(key: 'triasus_alto_contraste') == 'true';
+  }
+
   /// Remove todas as credenciais (logout seguro)
   static Future<void> clearAuth() async {
     await _storage.delete(key: _keyJwt);

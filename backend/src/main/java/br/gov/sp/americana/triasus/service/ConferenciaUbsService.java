@@ -97,6 +97,8 @@ public class ConferenciaUbsService {
         }
         solicitacao.setStatus(SolicitacaoStatus.APTO_REGULACAO);
         solicitacaoRepository.save(solicitacao);
+        auditoriaService.registrarHistorico(autenticado.getUsuarioId(), solicitacaoId,
+                solicitacao.getStatus().name(), "Documentos conferidos e liberados para regulação", ipOrigem);
 
         try {
             auditoriaService.registrarLog(
@@ -131,6 +133,8 @@ public class ConferenciaUbsService {
 
         solicitacao.setStatus(SolicitacaoStatus.PENDENCIA_DOCUMENTAL);
         solicitacaoRepository.save(solicitacao);
+        auditoriaService.registrarHistorico(autenticado.getUsuarioId(), solicitacaoId, solicitacao.getStatus().name(),
+                "Devolvida: " + anexo.getItemChecklist().getNomeDocumento() + " (" + dto.motivoRejeicao() + ")", ipOrigem);
 
         try {
             auditoriaService.registrarLog(

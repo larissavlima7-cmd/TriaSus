@@ -114,7 +114,7 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Reenviar: ${docRejeitado.nomeArquivoOriginal}',
+                  'Reenviar: ${docRejeitado.nomeDocumento ?? docRejeitado.nomeArquivoOriginal}',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -338,6 +338,8 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF1E293B),
+        // O tema usa ícones brancos; na barra branca eles precisam ser escuros.
+        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
         elevation: 0,
         automaticallyImplyLeading: false,
         leadingWidth: 56,
@@ -602,9 +604,10 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
                                           ),
                                         ),
                                         TextSpan(
-                                          text:
-                                              s.observacaoProfissional ??
-                                              'A foto do Documento Pessoal está ilegível. Toque aqui para reenviar sem perder seu lugar.',
+                                          text: docRejeitado == null
+                                              ? 'A UBS pediu a correção de um documento.'
+                                              : 'A UBS devolveu o documento "${docRejeitado.nomeDocumento ?? docRejeitado.nomeArquivoOriginal}". '
+                                                  'Motivo: ${docRejeitado.motivoRejeicao ?? 'não informado'}.',
                                           style: const TextStyle(
                                             color: Color(0xFF9A3412),
                                             fontSize: 14,

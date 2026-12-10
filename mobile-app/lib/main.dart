@@ -48,11 +48,22 @@ class TriaSusApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             // Aplicação global do textScaler conforme RNF03 (controle funcional A+ Fonte)
             builder: (context, childWidget) {
-              return MediaQuery(
+              final tela = MediaQuery(
                 data: MediaQuery.of(context).copyWith(
                   textScaler: TextScaler.linear(fontNotifier.scale),
                 ),
                 child: childWidget!,
+              );
+              if (!fontNotifier.altoContraste) return tela;
+              // Alto contraste (RNF03): escurece os tons médios em todas as telas.
+              return ColorFiltered(
+                colorFilter: const ColorFilter.matrix(<double>[
+                  1.5, 0, 0, 0, -100, //
+                  0, 1.5, 0, 0, -100, //
+                  0, 0, 1.5, 0, -100, //
+                  0, 0, 0, 1, 0,
+                ]),
+                child: tela,
               );
             },
           );

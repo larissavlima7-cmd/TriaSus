@@ -513,6 +513,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF1E293B),
+        // O tema usa ícones brancos; na barra branca eles precisam ser escuros.
+        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
