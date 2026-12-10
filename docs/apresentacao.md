@@ -65,7 +65,7 @@ Faça isto de 15 a 30 minutos antes:
 | Acento correto no checklist, no banco publicado | Verificado |
 | Conferência, aprovação, devolução, sinais vitais e recepção no ar | **Não testado: ensaiar** |
 | App Android (APK) instalado e usado no celular | **Não testado: ensaiar** |
-| Foto pela câmera no navegador | **Não testado** |
+| Foto pela câmera no navegador | Verificado: quando selecionado a opção câmera, o sistema só permite anexar arquivos e não libera o uso da câmera |
 
 ## 6. Plano B
 
