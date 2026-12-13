@@ -64,6 +64,23 @@ class _InicioScreenState extends State<InicioScreen> {
         );
         return;
       }
+      // A lista não traz os anexos: busca o detalhe para mostrar o motivo.
+      final motivos = <int, String>{};
+      for (final s in pendentes) {
+        try {
+          final det =
+              await context.read<ISolicitacaoService>().getSolicitacaoById(s.id);
+          for (final d in det.documentos) {
+            if (d.statusValidacao == 'REJEITADO' &&
+                (d.motivoRejeicao ?? '').trim().isNotEmpty) {
+              motivos[s.id] =
+                  '${d.nomeDocumento ?? d.nomeArquivoOriginal}: ${d.motivoRejeicao}';
+              break;
+            }
+          }
+        } catch (_) {}
+      }
+      if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -76,7 +93,12 @@ class _InicioScreenState extends State<InicioScreen> {
                   ListTile(
                     leading: const Icon(Icons.error_outline_rounded),
                     title: const Text('Um documento precisa ser reenviado'),
-                    subtitle: Text('Protocolo ${s.protocolo}'),
+                    subtitle: Text(
+                      motivos[s.id] == null
+                          ? 'Protocolo ${s.protocolo}'
+                          : 'Protocolo ${s.protocolo}\n${motivos[s.id]}',
+                    ),
+                    isThreeLine: motivos[s.id] != null,
                     onTap: () {
                       Navigator.of(ctx).pop();
                       context.push('/acompanhamento/${s.id}');
