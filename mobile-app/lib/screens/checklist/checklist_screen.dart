@@ -749,7 +749,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                 child: Text(
                   _podeEnviar
                       ? 'Todos os itens obrigatórios foram anexados. Pronto para envio!'
-                      : '$_obrigatoriosAnexados de $_totalObrigatorios itens obrigatórios anexados • Falta $faltam documento para continuar',
+                      : '$_obrigatoriosAnexados de $_totalObrigatorios itens obrigatórios anexados • ${faltam == 1 ? 'Falta 1 documento' : 'Faltam $faltam documentos'} para continuar',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
