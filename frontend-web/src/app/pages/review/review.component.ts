@@ -56,10 +56,14 @@ import { RotuloPipe } from '../../core/rotulos.pipe';
         <aside class="review-side">
           <section class="panel">
             <h2>Prioridade clínica oficial</h2><p class="muted">Definida exclusivamente pelo profissional responsável.</p>
-            <label>Classificação<select [(ngModel)]="prioridade"><option value="">Selecione</option><option value="BAIXA">Baixa</option><option value="MEDIA">Média</option><option value="ALTA">Alta</option><option value="URGENTE">Urgente</option></select></label>
-            <div class="side-note">A plataforma não calcula nem sugere prioridade clínica automaticamente.</div>
-            <button class="btn btn-primary full-button" (click)="confirmarValidacao()" [disabled]="saving || !prioridade">{{ saving ? 'Salvando...' : '✓ Validar e liberar' }}</button>
-            <button class="btn btn-danger-outline full-button" (click)="showReturn = true">Devolver por pendência</button>
+            @if (item.status === 'EM_CONFERENCIA_UBS') {
+              <label>Classificação<select [(ngModel)]="prioridade"><option value="">Selecione</option><option value="BAIXA">Baixa</option><option value="MEDIA">Média</option><option value="ALTA">Alta</option><option value="URGENTE">Urgente</option></select></label>
+              <div class="side-note">A plataforma não calcula nem sugere prioridade clínica automaticamente.</div>
+              <button class="btn btn-primary full-button" (click)="confirmarValidacao()" [disabled]="saving || !prioridade">{{ saving ? 'Salvando...' : '✓ Validar e liberar' }}</button>
+              <button class="btn btn-danger-outline full-button" (click)="showReturn = true">Devolver por pendência</button>
+            } @else {
+              <div class="side-note">Prioridade oficial: <b>{{ (prioridade | rotulo) || 'Não definida' }}</b>. @if (item.status === 'APTO_REGULACAO') { Solicitação já liberada para regulação. } @else { Aguardando o cidadão reenviar o documento. }</div>
+            }
           </section>
         </aside>
       </div>
