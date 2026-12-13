@@ -39,6 +39,12 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
     });
   }
 
+  /// Evita ".." quando o motivo digitado pela UBS já termina com ponto.
+  String _semPontoFinal(String texto) {
+    final t = texto.trim();
+    return t.endsWith('.') ? t.substring(0, t.length - 1) : t;
+  }
+
   Widget _buildStatusBadge(String status, String descricao) {
     Color bgColor;
     Color textColor;
@@ -554,10 +560,11 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
                                     color: Color(0xFF64748B),
                                   ),
                                 ),
+                                const SizedBox(height: 8),
+                                _buildStatusBadge(s.status, s.statusDescricao),
                               ],
                             ),
                           ),
-                          _buildStatusBadge(s.status, s.statusDescricao),
                         ],
                       ),
                     ),
@@ -607,7 +614,7 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
                                           text: docRejeitado == null
                                               ? 'A UBS pediu a correção de um documento.'
                                               : 'A UBS devolveu o documento "${docRejeitado.nomeDocumento ?? docRejeitado.nomeArquivoOriginal}". '
-                                                  'Motivo: ${docRejeitado.motivoRejeicao ?? 'não informado'}.',
+                                                  'Motivo: ${_semPontoFinal(docRejeitado.motivoRejeicao ?? 'não informado')}.',
                                           style: const TextStyle(
                                             color: Color(0xFF9A3412),
                                             fontSize: 14,
@@ -651,6 +658,20 @@ class _AcompanhamentoScreenState extends State<AcompanhamentoScreen> {
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+
+                    // Rascunho: permite continuar e anexar os documentos
+                    if (s.status == 'RASCUNHO') ...[
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton.icon(
+                          onPressed: () => context.push('/checklist/${s.id}'),
+                          icon: const Icon(Icons.attach_file_rounded),
+                          label: const Text('Continuar e anexar documentos'),
                         ),
                       ),
                       const SizedBox(height: 24),
